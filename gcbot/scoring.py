@@ -41,8 +41,14 @@ def parse_window(token: str, today: date) -> Optional[Window]:
         return Window(f"Yesterday · {fmt_day(y)}", y, y)
     if t in ("all", "alltime", "all-time", "ever"):
         return Window("All time", date.min, today)
-    if t in ("week", "w"):
-        t = "7d"
+    if t in ("week", "w", "thisweek", "this-week", "this week", "tw"):
+        start = today - timedelta(days=today.weekday())  # Monday
+        end = start + timedelta(days=6)  # Sunday; the board resets Monday at midnight
+        return Window(f"This week · {fmt_range(start, end)}", start, end)
+    if t in ("lastweek", "last-week", "last week", "lw"):
+        start = today - timedelta(days=today.weekday() + 7)
+        end = start + timedelta(days=6)
+        return Window(f"Last week · {fmt_range(start, end)}", start, end)
     if t in ("month", "m"):
         t = "30d"
     m = re.fullmatch(r"(\d{1,4})\s*(d|days?|w|wks?|weeks?|m|mo|months?)", t)

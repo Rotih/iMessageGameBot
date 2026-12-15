@@ -20,12 +20,12 @@ HELP = (
     "🤖 Daily games bot\n"
     "/leaderboard: today + last 7 days\n"
     "/leaderboard 24: yesterday\n"
-    "/leaderboard 7d | 30d | all\n"
+    "/leaderboard lastweek | 7d | 30d | all\n"
     "/leaderboard wordle 7d: one game\n"
     "/register Name (555)123-4567\n"
     "/register Name name@icloud.com (iMessage email)\n"
     "/register Name: name yourself\n"
-    "/inactive: who's been quiet longest\n"
+    "/inactive: time since everyone's last message\n"
     "/games · /ping · /help\n"
     "Just post your share text and it's counted."
 )
@@ -105,9 +105,9 @@ class Commands:
         if tokens:
             w = parse_window(" ".join(tokens), today)
             if w is None:
-                return "Try /leaderboard, /leaderboard 24, /leaderboard 7d, 30d or all."
+                return "Try /leaderboard, /leaderboard 24, /leaderboard lastweek, 7d, 30d or all."
             return render_window(w, boards(self.store, w, games), limit)
-        t, wk = parse_window("today", today), parse_window("7d", today)
+        t, wk = parse_window("today", today), parse_window("week", today)
         return (
             render_window(t, boards(self.store, t, games), limit)
             + "\n\n"
@@ -173,7 +173,8 @@ class Commands:
             rows.append((now - since, silent, self.store.name_for(who)))
         if not rows:
             return "😴 No one tracked yet. Everyone shows up after their next message here."
-        rows.sort(key=lambda r: (-r[0], r[2].lower()))
+        # Most recently active first; people who haven't posted since tracking began go last.
+        rows.sort(key=lambda r: (r[1], r[0], r[2].lower()))
         lines = ["😴 Time since last message"]
         for gap, silent, name in rows:
             lines.append(f"{name}: {fmt_ago(gap)}{'+' if silent else ''}")

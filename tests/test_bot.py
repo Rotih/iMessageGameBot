@@ -1,6 +1,6 @@
 import itertools
 import json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -105,7 +105,7 @@ def test_leaderboard_today_and_week(bot):
     assert today.startswith("🏆 Today · Tue Dec 15")
     assert "🥇 Alex 2/6\n🥈 Priya 4/6\n🥉 ••• 0103 X/6" in today
     assert "🥇 Priya 5,500 m\n🥈 Alex 4,000 m" in today
-    assert week.startswith("Last 7 days · Dec 9–15")
+    assert week.startswith("This week · Dec 14–20")
     # Alex and Priya tie at 7/12 over 2 games: both are 1st (Alex posted first, so listed first),
     # and the next place is 3rd
     assert "🥇 Alex 7/12 (2)\n🥇 Priya 7/12 (2)\n🥉 ••• 0103 7/6 (1)" in week
@@ -174,6 +174,14 @@ def test_windows():
     t = NOW.date()
     assert parse_window("7d", t).start.isoformat() == "2026-12-09"
     assert parse_window("1w", t).start.isoformat() == "2026-12-09"
+    # Calendar weeks run Monday–Sunday (NOW is Tue Dec 15)
+    wk = parse_window("week", t)
+    assert (wk.start.isoformat(), wk.end.isoformat(), wk.label) == ("2026-12-14", "2026-12-20", "This week · Dec 14–20")
+    lw = parse_window("lastweek", t)
+    assert (lw.start.isoformat(), lw.end.isoformat()) == ("2026-12-07", "2026-12-13")
+    sun = parse_window("week", date(2026, 12, 20))
+    mon = parse_window("week", date(2026, 12, 21))
+    assert sun.start.isoformat() == "2026-12-14" and mon.start.isoformat() == "2026-12-21"
     assert parse_window("30d", t).start.isoformat() == "2026-11-16"
     assert parse_window("all", t).label == "All time"
     assert parse_window("bogus", t) is None
@@ -240,9 +248,9 @@ def test_inactive_tracks_members_and_last_message(bot):
     out = say(bot, PRIYA, "/inactive", ago=timedelta(0))
     assert out == (
         "😴 Time since last message\n"
-        "••• 0103: 1w 2d+\n"
-        "Alex: 5h\n"
         "••• 0102: now\n"
+        "Alex: 5h\n"
+        "••• 0103: 1w 2d+\n"
         "+ no message since the bot started tracking"
     )
     # Tracking is per group and saved with its scores

@@ -26,13 +26,14 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 
 | Command | Reply |
 |---|---|
-| `/leaderboard` (or `/lb`) | today and the last 7 days |
+| `/leaderboard` (or `/lb`) | today and this week (Monday–Sunday; resets Monday at midnight New York time) |
 | `/leaderboard 24` (`24h`, `yesterday`) | yesterday |
-| `/leaderboard 7d` · `30d` · `2w` · `all` | any window |
-| `/leaderboard wordle 7d` | one game only |
+| `/leaderboard lastweek` | last Monday–Sunday |
+| `/leaderboard 7d` · `30d` · `2w` · `all` | rolling windows |
+| `/leaderboard wordle` (or `wordle 7d`) | one game only: today and this week, or any window |
 | `/register Name (555)123-4567` | names a number (any common format) |
 | `/register Name` | names yourself |
-| `/inactive` | everyone in the chat, quietest first, with time since their last message ("5h", "3d", "2w 1d"). People join the list from the first message the bot sees after the update; `+` means they haven't posted since. |
+| `/inactive` | everyone in the chat, most recently active first, with time since their last message ("5h", "3d", "2w 1d"). People join the list from the first message the bot sees after the update; `+` means they haven't posted since. |
 | `/games` | the games, with links |
 | `/ping` | `Pong 🦐` (a random emoji) |
 | `/help` | the command list |
