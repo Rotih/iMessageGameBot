@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pull the latest code from GitHub, test it, restart the bot. Rolls back if anything fails.
-# After a successful update it posts "✓ Updated to <commit>" in the test group.
+# Posts "✓ Updated to <commit>" in the test group, or a message saying it rolled back.
 #   sudo /opt/gcbot/deploy/update.sh            # main
 #   sudo /opt/gcbot/deploy/update.sh my-branch  # any other branch
 # gcbot-update.timer runs this every hour; it does nothing when there's nothing new.
@@ -18,6 +18,7 @@ APP=/opt/gcbot
 DATA=/var/lib/gcbot
 BRANCH=${1:-main}
 UNITS=/etc/systemd/system
+FAILED="$DATA/.update-failed"  # last commit that failed, so the hourly timer doesn't retry it
 
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 as_bot() { sudo -u gcbot -H "$@"; }
@@ -34,7 +35,16 @@ if [ "$OLD" = "$NEW" ]; then
   echo "Already up to date (${OLD:0:7})"
   exit 0
 fi
+# Only the timer skips it (systemd sets INVOCATION_ID); a manual run always retries.
+if [ -n "${INVOCATION_ID:-}" ] && [ -f "$FAILED" ] && [ "$(cat "$FAILED")" = "$NEW" ]; then
+  echo "Skipping ${NEW:0:7}: it failed before. Push a fix, or run update.sh by hand to retry."
+  exit 0
+fi
 
+# Post to the test group. A failed post never fails the update.
+notify() {
+  as_bot .venv/bin/python -m gcbot say --group test "$1" || echo "(couldn't post to the test group)"
+}
 install_rev() {
   as_bot git checkout --quiet --force -B "$BRANCH" "$1"
   as_bot .venv/bin/pip install --quiet -e ".[test]"
@@ -43,6 +53,8 @@ rollback() {
   echo "✗ $1, rolling back to ${OLD:0:7}"
   install_rev "$OLD"
   systemctl restart gcbot
+  echo "$NEW" > "$FAILED"
+  notify "✗ Update to ${NEW:0:7} failed ($1), rolled back to ${OLD:0:7}"
   exit 1
 }
 
@@ -75,7 +87,6 @@ systemctl restart gcbot
 sleep 10
 systemctl is-active --quiet gcbot || rollback "the bot didn't start"
 echo "✓ Updated to ${NEW:0:7}"
+rm -f "$FAILED"
 
-# Announce in the test group. A failed post never fails the update.
-as_bot .venv/bin/python -m gcbot say --group test "✓ Updated to ${NEW:0:7}" \
-  || echo "(couldn't post to the test group)"
+notify "✓ Updated to ${NEW:0:7}"
