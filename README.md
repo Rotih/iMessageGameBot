@@ -21,6 +21,7 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 - **Which day a score counts for:** the puzzle number sets the day (MapTap has none, so the date in its share is used, with the year taken as the nearest one). All seven games reset at midnight New York time. Today's and yesterday's puzzles count, older ones are skipped, and each person's first submission for a puzzle wins.
 - **Storage:** each group has its own JSON file (`scores-main.json`, `scores-test.json`). Files are written atomically, with daily backups kept for 14 days.
 - **Replies:** the bot replies only to commands. It stays silent on scores.
+- **Leaderboards:** each game has its own board. Ties share a place (🥇 🥇 🥉), places after 3rd use number emoji (4️⃣ 5️⃣ …), and multi-day boards show how many games each person played in brackets.
 
 ## Commands
 
@@ -38,6 +39,7 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 | `/monthly` | rolling last 30 days, including today |
 | `/alltime` | all-time leaderboard |
 | `/register Name (555)123-4567` | names a number (any common format) |
+| `/register Name name@icloud.com` | names someone who uses an iMessage email; the label the board shows for them (e.g. `2someone`) works too |
 | `/register Name` | names yourself |
 | `/inactive` | everyone in the chat, most recently active first, with time since their last message ("5h", "3d", "2w 1d"). People join the list from the first message the bot sees after the update; `+` means they haven't posted since. |
 | `/games` | the games, with links |
@@ -56,13 +58,15 @@ Copy `.env.example` to `.env` and fill it in. The real `.env` is git-ignored.
 | `SENDBLUE_FROM_NUMBER` | the bot's Sendblue number, `+1XXXXXXXXXX` |
 | `GCBOT_GROUP_ID` | the real group chat |
 | `GCBOT_TEST_GROUP_ID` | optional test group, with its own score file |
-| `GCBOT_TZ`, `GCBOT_POLL_*`, `GCBOT_CATCHUP_HOURS`, `GCBOT_DATA_DIR`, `GCBOT_LOG_LEVEL` | optional, see `.env.example` |
+| `GCBOT_TZ` | the puzzle-day clock, default New York |
+| `GCBOT_NIGHT_TZ`, `GCBOT_NIGHT_START`, `GCBOT_NIGHT_END` | slow night polling window, default 1–7 am Pacific |
+| `GCBOT_POLL_*`, `GCBOT_CATCHUP_HOURS`, `GCBOT_DATA_DIR`, `GCBOT_LOG_LEVEL` | optional, see `.env.example` |
 
 ## Raspberry Pi setup (one time)
 
 ```bash
 git clone https://github.com/dsmasrani/iMessageGameBot.git
-sudo iMessageGameBot/deploy/install.sh
+sudo iMessageGameBot/deploy/install.sh   # also turns on hourly auto-updates
 sudo nano /opt/gcbot/.env          # keys, number, group ids
 sudo systemctl start gcbot
 journalctl -u gcbot -f             # watch it run
@@ -70,9 +74,11 @@ journalctl -u gcbot -f             # watch it run
 
 The bot lives in `/opt/gcbot`, runs as the `gcbot` user, and keeps its scores in `/var/lib/gcbot`. systemd restarts it if it crashes or hangs, and starts it on boot.
 
+The installer clones over HTTPS without credentials, so the GitHub repo must be public (or give the Pi a read-only deploy key).
+
 ## Updating
 
-The Pi updates itself. Every hour `gcbot-update.timer` runs `deploy/update.sh`, which does nothing unless `main` has new commits. When it does, the script backs up the score files, pulls `main`, reinstalls dependencies, runs the tests and restarts the bot. If the tests fail or the bot doesn't come back up, it rolls back by itself. After a successful update it posts `✓ Updated to <commit>` in the test group. If it rolls back, it posts `✗ Update to <new> failed (tests failed), rolled back to <old>` instead, and the hourly check won't retry that commit; push a fix, or run the script by hand to retry it.
+The Pi updates itself. Every hour `gcbot-update.timer` runs `deploy/update.sh`, which does nothing unless `main` has new commits. When it does, the script backs up the score files, pulls `main`, reinstalls dependencies, runs the tests and restarts the bot. If the tests fail or the bot doesn't come back up, it rolls back by itself. After a successful update it posts `✓ Updated to <commit>` in the test group, followed by one line per new commit (merge commits left out, at most 10). Manual runs post the same message. If the update rolls back, the script posts `✗ Update to <new> failed (<reason>), rolled back to <old>` with the same commit lines, and the hourly check won't retry that commit; push a fix, or run the script by hand to retry it.
 
 To update right away instead of waiting for the hour:
 
@@ -86,6 +92,12 @@ journalctl -u gcbot-update -n 30             # what the last checks did
 sudo systemctl disable --now gcbot-update.timer   # turn hourly updates off
 ```
 
+A Pi installed before auto-updates existed needs the timer installed once by hand:
+
+```bash
+sudo install -m 644 /opt/gcbot/deploy/gcbot-update.service /opt/gcbot/deploy/gcbot-update.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now gcbot-update.timer
+```
+
 ## Local development
 
 ```bash
@@ -97,5 +109,9 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[test]"
 .venv/bin/python -m gcbot say --group test "hello"   # check sending works
 .venv/bin/python -m gcbot run --dry-run              # poll for real, log replies instead of sending
 ```
+
+If the repo lives in an iCloud-synced folder (like `~/Documents`), macOS can offload the virtualenv's files and make Python hang on import. Keep the virtualenv in a folder named `.venv.nosync` and point `.venv` at it: `python3 -m venv .venv.nosync && ln -s .venv.nosync .venv`.
+
+To add a new game, run the `/add-game` skill in Claude Code: it asks how the game is scored, writes the parser and tests, and the game shows up in `/games` and on the leaderboard.
 
 If a game's puzzle numbering ever drifts, add an override to that group's score file, for example `"anchors": {"plain": [60, "2026-12-16"]}`. Each entry is a puzzle number and the New York date it ran.

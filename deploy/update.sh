@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pull the latest code from GitHub, test it, restart the bot. Rolls back if anything fails.
-# Posts "✓ Updated to <commit>" in the test group, or a message saying it rolled back.
+# Posts "✓ Updated to <commit>" plus the new commit lines in the test group, or a rollback notice.
 #   sudo /opt/gcbot/deploy/update.sh            # main
 #   sudo /opt/gcbot/deploy/update.sh my-branch  # any other branch
 # gcbot-update.timer runs this every hour; it does nothing when there's nothing new.
@@ -54,7 +54,8 @@ rollback() {
   install_rev "$OLD"
   systemctl restart gcbot
   echo "$NEW" > "$FAILED"
-  notify "✗ Update to ${NEW:0:7} failed ($1), rolled back to ${OLD:0:7}"
+  notify "✗ Update to ${NEW:0:7} failed ($1), rolled back to ${OLD:0:7}
+$CHANGES"
   exit 1
 }
 
@@ -65,8 +66,16 @@ for f in "$DATA"/scores-*.json; do
 done
 chown -R gcbot:gcbot "$DATA/backups"
 
+# What's being deployed: one line per commit, newest first, merge commits left out.
+MAX_LINES=10
+TOTAL=$(as_bot git rev-list --count --no-merges "$OLD..$NEW")
+CHANGES=$(as_bot git log --no-merges --format='• %s (%h)' -n "$MAX_LINES" "$OLD..$NEW")
+if [ "$TOTAL" -gt "$MAX_LINES" ]; then
+  CHANGES="$CHANGES
+…and $((TOTAL - MAX_LINES)) more"
+fi
 echo "Updating ${OLD:0:7} → ${NEW:0:7}"
-as_bot git log --oneline "$OLD..$NEW" | head -20 || true
+echo "$CHANGES"
 
 install_rev "$NEW"
 as_bot .venv/bin/python -m pytest -q || rollback "tests failed"
@@ -89,4 +98,5 @@ systemctl is-active --quiet gcbot || rollback "the bot didn't start"
 echo "✓ Updated to ${NEW:0:7}"
 rm -f "$FAILED"
 
-notify "✓ Updated to ${NEW:0:7}"
+notify "✓ Updated to ${NEW:0:7}
+$CHANGES"
