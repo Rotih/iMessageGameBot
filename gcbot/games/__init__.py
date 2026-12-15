@@ -7,10 +7,11 @@ from .base import REACTION_RE, Game, Result, normalize
 from .erstwhile import Erstwhile
 from .geodle import Geodle
 from .krillion import Krillion
+from .maptap import MapTap
 from .plain import Plain
 from .wordle import Wordle
 
-GAMES: list[Game] = [Wordle(), Geodle(), Plain(), Krillion(), Erstwhile()]
+GAMES: list[Game] = [Wordle(), Geodle(), Plain(), Krillion(), Erstwhile(), MapTap()]
 BY_ID: dict[str, Game] = {g.id: g for g in GAMES}
 
 

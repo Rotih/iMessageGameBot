@@ -2,7 +2,7 @@
 
 This is a repository for an iMessageGameBot I have created for the Daily Wins GC.
 
-The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/) and picks out share texts from five daily games. It ignores everything else, keeps a separate leaderboard for each game, and answers a few slash commands. It runs headless on a Raspberry Pi as a systemd service.
+The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/) and picks out share texts from six daily games. It ignores everything else, keeps a separate leaderboard for each game, and answers a few slash commands. It runs headless on a Raspberry Pi as a systemd service.
 
 | Game | Total shown | Best |
 |---|---|---|
@@ -11,12 +11,13 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 | Plain (jetish.com) | total metres | higher |
 | Krillion | total score, max 700 a day | higher |
 | Erstwhile | total % return | higher |
+| MapTap | total final score, max 1,000 a day | higher |
 
 ## How it works
 
 - **Polling:** the bot polls Sendblue every 5 s while the chat is active, every 30 s after 10 quiet minutes, and every 60 s from 1 to 7 am Pacific (puzzle days still follow New York time). On a rate-limit or server error it backs off.
 - **Recognising shares:** each share is matched on its header line ("Wordle 2,005 5/6", "Plain #58", "geodle.me 1680 7/7"…), so it doesn't matter whether the link arrives in the same text or a separate one. Tapbacks that quote a share are ignored.
-- **Which day a score counts for:** the puzzle number sets the day. All five games reset at midnight New York time. Today's and yesterday's puzzles count, older ones are skipped, and each person's first submission for a puzzle wins.
+- **Which day a score counts for:** the puzzle number sets the day (MapTap has none, so the date in its share is used, with the year taken as the nearest one). All six games reset at midnight New York time. Today's and yesterday's puzzles count, older ones are skipped, and each person's first submission for a puzzle wins.
 - **Storage:** each group has its own JSON file (`scores-main.json`, `scores-test.json`). Files are written atomically, with daily backups kept for 14 days.
 - **Replies:** the bot replies only to commands. It stays silent on scores.
 

@@ -2,8 +2,14 @@ from datetime import date
 
 import pytest
 
-from gcbot.games import BY_ID, find_game, parse_share
+from gcbot.games import BY_ID, find_game, maptap, parse_share
 from tests.samples import SAMPLES
+
+
+@pytest.fixture(autouse=True)
+def maptap_today(monkeypatch):
+    # MapTap shares carry a date without a year; pin "today" so the samples stay valid.
+    monkeypatch.setattr(maptap, "_today", lambda: date(2026, 12, 15))
 
 
 @pytest.mark.parametrize("label,text,expected", SAMPLES, ids=[s[0] for s in SAMPLES])
@@ -43,6 +49,15 @@ def test_puzzle_days():
     assert BY_ID["geodle"].day_for(1680) == date(2026, 12, 15)
     assert BY_ID["plain"].day_for(58) == date(2026, 12, 14)
     assert BY_ID["krillion"].day_for(152) == date(2026, 12, 14)
+    assert BY_ID["maptap"].day_for(20261214) == date(2026, 12, 14)
+    assert BY_ID["maptap"].puzzle_for(date(2026, 12, 15)) == 20261215
+
+
+def test_maptap_year_wraps_around_new_year():
+    jan2 = maptap.MapTap(clock=lambda: date(2027, 1, 2))
+    assert jan2.parse("www.maptap.gg December 31\n90🏆\nFinal score: 800").puzzle == 20261231
+    dec31 = maptap.MapTap(clock=lambda: date(2026, 12, 31))
+    assert dec31.parse("www.maptap.gg January 1\n90🏆\nFinal score: 800").puzzle == 20270101
 
 
 def test_anchor_override():
