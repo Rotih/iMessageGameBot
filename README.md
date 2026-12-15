@@ -1,2 +1,83 @@
 # iMessageGameBot
-This is a repository for a iMessageGameBot I have created for the Daily Wins GC
+
+This is a repository for an iMessageGameBot I have created for the Daily Wins GC.
+
+The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/) and picks out share texts from five daily games. It ignores everything else, keeps a separate leaderboard for each game, and answers a few slash commands. It runs headless on a Raspberry Pi as a systemd service.
+
+| Game | Total shown | Best |
+|---|---|---|
+| Wordle | guesses used / guesses allowed (6 a game). A fail counts as 7. | lower |
+| Geodle | guesses used / guesses allowed (7 a game). A fail counts as 8. | lower |
+| Plain (jetish.com) | total metres | higher |
+| Krillion | total score, max 700 a day | higher |
+| Erstwhile | total % return | higher |
+
+## How it works
+
+- **Polling:** the bot polls Sendblue every 5 s while the chat is active, every 30 s after 10 quiet minutes, and every 60 s from 1 to 7 am. On a rate-limit or server error it backs off.
+- **Recognising shares:** each share is matched on its header line ("Wordle 2,005 5/6", "Plain #58", "geodle.me 1680 7/7"…), so it doesn't matter whether the link arrives in the same text or a separate one. Tapbacks that quote a share are ignored.
+- **Which day a score counts for:** the puzzle number sets the day. All five games reset at midnight New York time. Today's and yesterday's puzzles count, older ones are skipped, and each person's first submission for a puzzle wins.
+- **Storage:** each group has its own JSON file (`scores-main.json`, `scores-test.json`). Files are written atomically, with daily backups kept for 14 days.
+- **Replies:** the bot replies only to commands. It stays silent on scores.
+
+## Commands
+
+| Command | Reply |
+|---|---|
+| `/leaderboard` (or `/lb`) | today and the last 7 days |
+| `/leaderboard 24` (`24h`, `yesterday`) | yesterday |
+| `/leaderboard 7d` · `30d` · `2w` · `all` | any window |
+| `/leaderboard wordle 7d` | one game only |
+| `/register Name (555)123-4567` | names a number (any common format) |
+| `/register Name` | names yourself |
+| `/games` | the games, with links |
+| `/ping` | `Pong 🦐` (a random emoji) |
+| `/help` | the command list |
+
+## Configuration: `.env`
+
+Copy `.env.example` to `.env` and fill it in. The real `.env` is git-ignored.
+
+| Variable | |
+|---|---|
+| `SENDBLUE_API_API_KEY`, `SENDBLUE_API_API_SECRET` | from the Sendblue dashboard |
+| `SENDBLUE_FROM_NUMBER` | the bot's Sendblue number, `+1XXXXXXXXXX` |
+| `GCBOT_GROUP_ID` | the real group chat |
+| `GCBOT_TEST_GROUP_ID` | optional test group, with its own score file |
+| `GCBOT_TZ`, `GCBOT_POLL_*`, `GCBOT_CATCHUP_HOURS`, `GCBOT_DATA_DIR`, `GCBOT_LOG_LEVEL` | optional, see `.env.example` |
+
+## Raspberry Pi setup (one time)
+
+```bash
+git clone https://github.com/dsmasrani/iMessageGameBot.git
+sudo iMessageGameBot/deploy/install.sh
+sudo nano /opt/gcbot/.env          # keys, number, group ids
+sudo systemctl start gcbot
+journalctl -u gcbot -f             # watch it run
+```
+
+The bot lives in `/opt/gcbot`, runs as the `gcbot` user, and keeps its scores in `/var/lib/gcbot`. systemd restarts it if it crashes or hangs, and starts it on boot.
+
+## Updating
+
+Push to GitHub, then on the Pi run:
+
+```bash
+sudo /opt/gcbot/deploy/update.sh
+```
+
+The script pulls `main`, reinstalls dependencies, runs the tests, and restarts the bot. If the tests fail or the bot doesn't come back up, it rolls back by itself. Before every update it also backs up the score files.
+
+## Local development
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e ".[test]"
+.venv/bin/python -m pytest              # tests, built from real share texts
+.venv/bin/python -m gcbot repl          # fake group chat in the terminal, no Sendblue needed
+.venv/bin/python -m gcbot today         # today's puzzle number per game
+.venv/bin/python -m gcbot discover      # list the group ids your Sendblue line can see
+.venv/bin/python -m gcbot say --group test "hello"   # check sending works
+.venv/bin/python -m gcbot run --dry-run              # poll for real, log replies instead of sending
+```
+
+If a game's puzzle numbering ever drifts, add an override to that group's score file, for example `"anchors": {"plain": [60, "2026-12-16"]}`. Each entry is a puzzle number and the New York date it ran.

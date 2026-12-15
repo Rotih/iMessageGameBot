@@ -1,0 +1,26 @@
+[Unit]
+Description=iMessage daily games scoreboard bot
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=gcbot
+Group=gcbot
+WorkingDirectory=/opt/gcbot
+EnvironmentFile=/opt/gcbot/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/gcbot/.venv/bin/python -m gcbot run
+Restart=always
+RestartSec=10
+WatchdogSec=300
+StateDirectory=gcbot
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/gcbot
+
+[Install]
+WantedBy=multi-user.target
