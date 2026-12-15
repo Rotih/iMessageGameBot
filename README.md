@@ -46,19 +46,19 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 
 Each leaderboard shortcut accepts an optional game, e.g. `/daily wordle`, `/weekly maptap`, or `/monthly plain`. Without a game, it shows all games with scores in that period. Days and weeks follow New York time; `/monthly` is a rolling 30-day window, not a calendar month.
 
-### Leaderboard cards
+### Searchable rich-text leaderboards
 
-Leaderboard replies arrive as PNG image cards with numbered ranks, aligned scores, and a highlighted first place. Longer results are split into numbered pages; the existing limits of 10 players per game (25 when filtering to one game) still apply. Ties keep their shared rank, and multi-day views show how many puzzles each person played.
+Leaderboards are ordinary text messages with numbered ranks, clear spacing, and native bold/italic styling. Period and game headings are bold, dates and puzzle counts are italic, and first-place scores are bold (including ties). Names and scores stay searchable, selectable, copyable, and available to screen readers. No image attachments or media uploads are used.
 
-For copyable or screen-reader-friendly results, add `--text`: `/daily --text`, `/weekly wordle --text`, or `/lb wordle 7d --text`. Other commands still send text.
+[Sendblue's native text formatting](https://docs.sendblue.com/api/resources/groups/methods/send_message/) requires an updated V2 Mac worker/native helper on macOS 15+ and compatible Apple Messages clients. Older workers, AppleScript paths, and other transports receive the same readable text without styles. Formatting ranges use UTF-16 offsets, so names containing emoji or non-Latin characters are preserved correctly.
 
-Cards are generated locally with Pillow and bundled, OFL-licensed Noto Sans fonts, then uploaded to [Sendblue's media storage](https://docs.sendblue.com/api-v2/media/) and attached to the same group reply. No additional hosting service or credentials are required. The uploaded images contain the displayed player names and scores; they follow Sendblue's media storage policy. If rendering or uploading fails (including a name the bundled font cannot display), the bot sends the original text. A failed message send does not trigger a second text message because the first send may already have delivered.
+Add `--text` to omit formatting metadata: `/daily --text`, `/weekly wordle --text`, or `/lb wordle 7d --text`. The message content is identical. Other commands keep their existing text replies. The existing limits of 10 players per game (25 when filtering to one game) still apply.
 
-Preview the actual cards with fictional data, without contacting Sendblue:
+Generate a local HTML reference preview from the exact message and formatting ranges, using fictional players and no network calls:
 
 ```bash
-.venv/bin/python -m gcbot.preview --output /tmp/gcbot-preview
-open /tmp/gcbot-preview/index.html  # or open the file in any browser
+.venv/bin/python -m gcbot.preview --output /tmp/gcbot-rich-text-preview
+open /tmp/gcbot-rich-text-preview/index.html  # or open the file in any browser
 ```
 
 ## Configuration: `.env`

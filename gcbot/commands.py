@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from typing import Callable, Optional
 
 from .games import GAMES, find_game
-from .render import LeaderboardReply, LeaderboardSection
+from .render import LeaderboardReply, LeaderboardSection, render_leaderboard
 from .scoring import boards, parse_window
 from .store import Store
 
@@ -34,7 +34,7 @@ HELP = (
     "/monthly: last 30 days · /alltime: all scores\n"
     "Shortcuts accept a game: /daily wordle\n"
     "Days and weeks reset at midnight New York time.\n"
-    "Leaderboards arrive as cards; add --text for text.\n"
+    "Leaderboards use native text styles; add --text for unstyled text.\n"
     "/leaderboard 24: yesterday\n"
     "/leaderboard lastweek | 7d | 30d | all\n"
     "/leaderboard wordle 7d: one game\n"
@@ -140,7 +140,7 @@ class Commands:
             windows = [w]
         else:
             windows = [parse_window("today", today), parse_window("week", today)]
-        reply = LeaderboardReply([
+        reply = render_leaderboard([
             LeaderboardSection(w, boards(self.store, w, games), limit) for w in windows
         ])
         return str(reply) if text_only else reply

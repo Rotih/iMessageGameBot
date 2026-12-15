@@ -1,12 +1,13 @@
-# Leaderboard preview
+# Rich-text reference preview
 
-`leaderboard-card.png` is the actual PNG produced by `gcbot.cards.render_cards`, using the fictional sample players in `gcbot.preview`. It is a local rendering, not a live iMessage screenshot.
+`leaderboard-rich-text.png` illustrates the exact content and native bold/italic ranges produced by `gcbot.render.render_leaderboard`, using fictional sample players. It compares the unstyled fallback with the styled message. This is a local typography reference, not a live Messages screenshot; iOS/macOS rendering can differ.
 
-Regenerate it with:
+The image is documentation only. The bot sends text and formatting metadata, never this image or any image attachment.
+
+Generate a portable HTML preview and the actual message text without dependencies beyond the bot's existing requirements:
 
 ```bash
-.venv/bin/python -m gcbot.preview --output /tmp/gcbot-preview
-cp /tmp/gcbot-preview/card-1.png docs/screenshots/leaderboard-card.png
+.venv/bin/python -m gcbot.preview --output /tmp/gcbot-rich-text-preview
 ```
 
-The generated HTML also provides a before/after comparison with the original text reply. No Sendblue credentials or network calls are used by the preview.
+Open `/tmp/gcbot-rich-text-preview/index.html` to inspect both versions. No Sendblue credentials or network calls are used.

@@ -92,7 +92,7 @@ def test_leaderboard_reply_stays_structured_until_transport(tmp_path):
     assert group == "g-test" and isinstance(reply, LeaderboardReply)
 
 
-def test_dry_run_does_not_send_cards(tmp_path, caplog):
+def test_dry_run_does_not_send_formatted_text(tmp_path, caplog):
     p, sb = make(tmp_path, [msg(1, "g-main", "/daily", 0.1)])
     p.dry_run = True
     with caplog.at_level("INFO"):
