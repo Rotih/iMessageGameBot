@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gcbot"
+version = "0.1.0"
+description = "Daily games scoreboard bot for an iMessage group chat, via Sendblue"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "sendblue>=1.36,<2",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+# pytest 9.2 crashes at startup on some Python 3.10 installs; 8.x is fine everywhere.
+test = ["pytest>=8,<9"]
+
+[project.scripts]
+gcbot = "gcbot.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["gcbot*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
