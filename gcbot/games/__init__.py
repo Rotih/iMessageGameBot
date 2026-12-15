@@ -8,10 +8,11 @@ from .erstwhile import Erstwhile
 from .geodle import Geodle
 from .krillion import Krillion
 from .maptap import MapTap
+from .perceptle import Perceptle
 from .plain import Plain
 from .wordle import Wordle
 
-GAMES: list[Game] = [Wordle(), Geodle(), Plain(), Krillion(), Erstwhile(), MapTap()]
+GAMES: list[Game] = [Wordle(), Geodle(), Plain(), Krillion(), Erstwhile(), MapTap(), Perceptle()]
 BY_ID: dict[str, Game] = {g.id: g for g in GAMES}
 
 

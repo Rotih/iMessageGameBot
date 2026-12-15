@@ -32,6 +32,11 @@ def test_wordle_hard_mode_flag():
     assert parse_share("Wordle 2004 4/6*\n🟩🟩🟩🟩🟩").extra["hard"] is True
 
 
+def test_perceptle_grade_and_categories_kept():
+    r = parse_share("Perceptle #151 - A (87)\n🔢 100  🎯 91  📐 99  🥁 76  ✂️ 70")
+    assert r.extra == {"grade": "A", "count": 100, "track": 91, "angle": 99, "tempo": 76, "split": 70}
+
+
 def test_erstwhile_title():
     r = parse_share("Erstwhile #49\n💼 Hedge Fund Manager\n$10k → $30k (+204%)")
     assert r.extra["title"] == "Hedge Fund Manager"
@@ -51,6 +56,7 @@ def test_puzzle_days():
     assert BY_ID["krillion"].day_for(152) == date(2026, 12, 14)
     assert BY_ID["maptap"].day_for(20261214) == date(2026, 12, 14)
     assert BY_ID["maptap"].puzzle_for(date(2026, 12, 15)) == 20261215
+    assert BY_ID["perceptle"].day_for(151) == date(2026, 12, 15)
 
 
 def test_maptap_year_wraps_around_new_year():
