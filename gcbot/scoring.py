@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import date, timedelta
+from fractions import Fraction
 from typing import Optional
 
 from .games import GAMES, Game
@@ -65,14 +66,20 @@ class Row:
     first_ts: str
     display: str = ""  # the single result as shared, e.g. "X/6" (used on one-day boards)
 
-    def sort_key(self, game: Game):
+    def rank_key(self, game: Game):
+        """Rows with equal rank keys are tied and share a place."""
         if game.kind == "ratio":
-            primary = self.value / self.allowed if self.allowed else 99
+            # Fraction, so 4/6 and 8/12 compare equal without float noise.
+            primary = Fraction(int(self.value), self.allowed) if self.allowed else Fraction(99)
         elif game.kind == "sum_low":
             primary = self.value
         else:
             primary = -self.value
-        return (primary, -self.games, self.first_ts)
+        return (primary, -self.games)
+
+    def sort_key(self, game: Game):
+        # Earliest first only orders tied rows on the board; it doesn't break the tie.
+        return (*self.rank_key(game), self.first_ts)
 
 
 def board(store: Store, game: Game, window: Window) -> list[Row]:
