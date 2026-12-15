@@ -12,7 +12,7 @@ from .config import Config
 log = logging.getLogger(__name__)
 
 
-def to_inbound(d) -> Inbound:
+def to_inbound(d, own_number: str = "") -> Inbound:
     sent = d.date_sent or d.date_updated or datetime.now(timezone.utc)
     if sent.tzinfo is None:
         sent = sent.replace(tzinfo=timezone.utc)
@@ -23,6 +23,7 @@ def to_inbound(d) -> Inbound:
         content=d.content or "",
         sent_at=sent,
         is_reaction=bool(getattr(d, "is_reaction", False)),
+        participants=tuple(p for p in (getattr(d, "participants", None) or []) if p and p != own_number),
     )
 
 
@@ -46,7 +47,7 @@ class Sendblue:
         )
         data = resp.data or []
         has_more = bool(resp.pagination and resp.pagination.has_more)
-        return [to_inbound(d) for d in data], has_more
+        return [to_inbound(d, self.from_number) for d in data], has_more
 
     def raw_recent(self, limit: int = 50):
         return self.client.messages.list(

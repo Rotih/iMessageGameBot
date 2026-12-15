@@ -106,8 +106,26 @@ def test_leaderboard_today_and_week(bot):
     assert "🥇 Alex 2/6\n🥈 Priya 4/6\n🥉 ••• 0103 X/6" in today
     assert "🥇 Priya 5,500 m\n🥈 Alex 4,000 m" in today
     assert week.startswith("Last 7 days · Dec 9–15")
-    # Alex and Priya tie at 7/12 over 2 games; Alex posted first
-    assert "🥇 Alex 7/12 (2)\n🥈 Priya 7/12 (2)\n🥉 ••• 0103 7/6 (1)" in week
+    # Alex and Priya tie at 7/12 over 2 games: both are 1st (Alex posted first, so listed first),
+    # and the next place is 3rd
+    assert "🥇 Alex 7/12 (2)\n🥇 Priya 7/12 (2)\n🥉 ••• 0103 7/6 (1)" in week
+
+
+def test_ties_share_a_place_and_places_past_3_are_keycaps():
+    from gcbot.games import BY_ID
+    from gcbot.render import _place, ranks
+    from gcbot.scoring import Row
+
+    wordle = BY_ID["wordle"]
+    # (guesses, allowed, games): the week board from the chat, plus a 6th row
+    rows = [Row(f"p{i}", f"p{i}", v, a, g, f"t{i}") for i, (v, a, g) in
+            enumerate([(4, 6, 1), (4, 6, 1), (10, 12, 2), (10, 12, 2), (5, 6, 1), (6, 6, 1)])]
+    rows.sort(key=lambda r: r.sort_key(wordle))
+    assert ranks(wordle, rows) == [1, 1, 3, 3, 5, 6]
+    # Same ratio but more games still ranks higher, so it isn't a tie
+    assert ranks(wordle, [Row("a", "a", 8, 12, 2, "t1"), Row("b", "b", 4, 6, 1, "t0")]) == [1, 2]
+    assert [_place(n) for n in (1, 2, 3, 4, 9, 10, 11, 23)] == [
+        "🥇", "🥈", "🥉", "4️⃣", "9️⃣", "🔟", "1️⃣1️⃣", "2️⃣3️⃣"]
 
 
 def test_leaderboard_yesterday_and_single_game(bot):
@@ -206,3 +224,35 @@ def test_sum_low_kind_ranks_lowest_first():
     fast = Row("a", "A", 30, 0, 1, "1")
     slow = Row("b", "B", 90, 0, 1, "0")
     assert sorted([slow, fast], key=lambda r: r.sort_key(g))[0] is fast
+
+
+def test_inactive_tracks_members_and_last_message(bot):
+    members = (ALEX, PRIYA, SAM)
+    bot.chats["g-main"].store.set_name(ALEX, "Alex", NOW)  # registered names are shown
+    # The first message the bot sees lists everyone in the chat: Sam's clock starts here.
+    bot.handle(Inbound("m1", "g-main", PRIYA, "morning", NOW - timedelta(days=9), participants=members))
+    bot.handle(Inbound("m2", "g-main", ALEX, wordle(2005, 3), NOW - timedelta(hours=5), participants=members))
+    # Catch-up can deliver an older message after a newer one; it mustn't rewind the clock.
+    bot.handle(Inbound("m3", "g-main", ALEX, "late", NOW - timedelta(days=2), participants=members))
+    bot.handle(Inbound("r1", "g-main", PRIYA, "Loved “hi”", NOW, is_reaction=True, participants=members))
+    bot.flush()
+
+    out = say(bot, PRIYA, "/inactive", ago=timedelta(0))
+    assert out == (
+        "😴 Time since last message\n"
+        "••• 0103: 1w 2d+\n"
+        "Alex: 5h\n"
+        "••• 0102: now\n"
+        "+ no message since the bot started tracking"
+    )
+    # Tracking is per group and saved with its scores
+    assert set(json.loads(bot.chats["g-main"].store.path.read_text())["activity"]) == set(members)
+    assert bot.chats["g-test"].store.activity() == {}
+
+
+def test_fmt_ago():
+    from gcbot.commands import fmt_ago
+
+    assert [fmt_ago(timedelta(**kw)) for kw in (
+        {"seconds": 20}, {"minutes": 45}, {"hours": 23}, {"days": 6}, {"days": 7}, {"days": 17},
+    )] == ["now", "45m", "23h", "6d", "1w", "2w 3d"]

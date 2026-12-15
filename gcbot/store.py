@@ -19,7 +19,7 @@ BACKUP_DAYS = 14
 
 
 def _empty() -> dict:
-    return {"version": 1, "anchors": {}, "users": {}, "scores": {}, "seen": []}
+    return {"version": 1, "anchors": {}, "users": {}, "scores": {}, "seen": [], "activity": {}}
 
 
 class Store:
@@ -88,6 +88,25 @@ class Store:
         if handle and handle not in self._seen:
             self._seen.add(handle)
             self.data["seen"].append(handle)
+
+    # ---------- activity (/inactive) ----------
+    def note_member(self, who: str, at: datetime) -> None:
+        """Start tracking someone in the chat. Their clock starts now if they haven't posted."""
+        act = self.data["activity"]
+        if who and who not in act:
+            act[who] = {"since": at.isoformat(timespec="seconds"), "last": None}
+
+    def touch(self, who: str, at: datetime) -> None:
+        """Record that someone sent a message (keeps the latest, as catch-up can arrive out of order)."""
+        if not who:
+            return
+        self.note_member(who, at)
+        a = self.data["activity"][who]
+        if a["last"] is None or datetime.fromisoformat(a["last"]) < at:
+            a["last"] = at.isoformat(timespec="seconds")
+
+    def activity(self) -> dict:
+        return self.data["activity"]
 
     # ---------- users ----------
     def set_name(self, who: str, name: str, now: datetime) -> None:

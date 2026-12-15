@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Callable, Optional
 
 from .games import GAMES, find_game
@@ -25,6 +25,7 @@ HELP = (
     "/register Name (555)123-4567\n"
     "/register Name name@icloud.com (iMessage email)\n"
     "/register Name: name yourself\n"
+    "/inactive: who's been quiet longest\n"
     "/games · /ping · /help\n"
     "Just post your share text and it's counted."
 )
@@ -46,6 +47,23 @@ def pretty_phone(e164: str) -> str:
     return e164
 
 
+def fmt_ago(gap: timedelta) -> str:
+    """A rough duration: "now", "40m", "5h", "3d", "2w 3d"."""
+    mins = max(0, int(gap.total_seconds() // 60))
+    if mins < 1:
+        return "now"
+    if mins < 60:
+        return f"{mins}m"
+    hours = mins // 60
+    if hours < 24:
+        return f"{hours}h"
+    days = hours // 24
+    if days < 7:
+        return f"{days}d"
+    weeks, rest = divmod(days, 7)
+    return f"{weeks}w {rest}d" if rest else f"{weeks}w"
+
+
 def clean_name(s: str) -> str:
     s = "".join(c for c in s if c.isprintable()).strip().strip('"“”\'')
     s = re.sub(r"\s+", " ", s)
@@ -63,6 +81,7 @@ class Commands:
             "board": self.leaderboard,
             "register": self.register,
             "games": self.games,
+            "inactive": self.inactive,
             "ping": self.ping,
             "help": self.help,
         }
@@ -143,6 +162,23 @@ class Commands:
         lines = ["🎮 Tracked games"]
         for g in GAMES:
             lines.append(f"{g.emoji} {g.name}: {g.url}")
+        return "\n".join(lines)
+
+    def inactive(self, args: str, sender: str) -> str:
+        now = self.now()
+        rows = []
+        for who, a in self.store.activity().items():
+            silent = a["last"] is None
+            since = datetime.fromisoformat(a["since"] if silent else a["last"])
+            rows.append((now - since, silent, self.store.name_for(who)))
+        if not rows:
+            return "😴 No one tracked yet. Everyone shows up after their next message here."
+        rows.sort(key=lambda r: (-r[0], r[2].lower()))
+        lines = ["😴 Time since last message"]
+        for gap, silent, name in rows:
+            lines.append(f"{name}: {fmt_ago(gap)}{'+' if silent else ''}")
+        if any(r[1] for r in rows):
+            lines.append("+ no message since the bot started tracking")
         return "\n".join(lines)
 
     def ping(self, args: str, sender: str) -> str:

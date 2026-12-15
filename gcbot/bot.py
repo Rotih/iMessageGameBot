@@ -25,6 +25,7 @@ class Inbound:
     content: str
     sent_at: datetime  # timezone-aware
     is_reaction: bool = False
+    participants: tuple[str, ...] = ()  # everyone in the chat except the bot's own line
 
 
 class GroupChat:
@@ -64,6 +65,11 @@ class Bot:
             return None
         chat.store.mark_seen(msg.handle)
         chat.dirty = True
+        # /inactive: everyone in the chat is tracked from the first message the bot sees
+        # them in; sending anything (not a tapback) resets their clock.
+        for who in msg.participants:
+            chat.store.note_member(who, msg.sent_at)
+        chat.store.touch(msg.sender, msg.sent_at)
         text = msg.content or ""
 
         if text.lstrip().startswith("/"):

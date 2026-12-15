@@ -31,6 +31,7 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 | `/leaderboard wordle 7d` | one game only |
 | `/register Name (555)123-4567` | names a number (any common format) |
 | `/register Name` | names yourself |
+| `/inactive` | everyone in the chat, quietest first, with time since their last message ("5h", "3d", "2w 1d"). People join the list from the first message the bot sees after the update; `+` means they haven't posted since. |
 | `/games` | the games, with links |
 | `/ping` | `Pong 🦐` (a random emoji) |
 | `/help` | the command list |
