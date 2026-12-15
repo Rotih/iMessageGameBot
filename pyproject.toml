@@ -11,6 +11,8 @@ requires-python = ">=3.10"
 dependencies = [
     "sendblue>=1.36,<2",
     "python-dotenv>=1.0",
+    "Pillow>=10.4,<13",
+    "httpx>=0.23,<1",
 ]
 
 [project.optional-dependencies]
@@ -22,6 +24,9 @@ gcbot = "gcbot.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["gcbot*"]
+
+[tool.setuptools.package-data]
+gcbot = ["assets/*.ttf", "assets/OFL.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

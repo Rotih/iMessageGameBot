@@ -80,3 +80,22 @@ def test_night_mode_follows_pacific_time(tmp_path):
     assert not p.is_night(datetime(2026, 12, 15, 7, 0, tzinfo=pt))
     # 2:30 am New York is 11:30 pm Pacific: not night yet
     assert not p.is_night(datetime(2026, 12, 15, 2, 30, tzinfo=ZoneInfo("America/New_York")))
+
+
+def test_leaderboard_reply_stays_structured_until_transport(tmp_path):
+    from gcbot.render import LeaderboardReply
+
+    p, sb = make(tmp_path, [msg(1, "g-test", "/daily", 0.1)])
+    p.tick()
+    assert len(sb.sent) == 1
+    group, reply = sb.sent[0]
+    assert group == "g-test" and isinstance(reply, LeaderboardReply)
+
+
+def test_dry_run_does_not_send_cards(tmp_path, caplog):
+    p, sb = make(tmp_path, [msg(1, "g-main", "/daily", 0.1)])
+    p.dry_run = True
+    with caplog.at_level("INFO"):
+        p.tick()
+    assert sb.sent == []
+    assert "[dry-run] would send" in caplog.text and "No scores yet." in caplog.text

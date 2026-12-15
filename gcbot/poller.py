@@ -13,6 +13,7 @@ import sendblue_api
 
 from .bot import Bot, Inbound
 from .config import Config
+from .render import LeaderboardReply
 from .sendblue_client import Sendblue
 
 log = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ class Poller:
                 self.high_water = m.sent_at
         self.bot.flush()
 
-    def reply(self, group_id: str, text: str) -> None:
+    def reply(self, group_id: str, text: str | LeaderboardReply) -> None:
         if self.dry_run:
             log.info("[dry-run] would send to %s:\n%s", group_id, text)
             return

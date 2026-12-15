@@ -1,10 +1,29 @@
 """Turn leaderboards into short iMessage text."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .games import Game
 from .scoring import Row, Window
 
 MEDALS = ["🥇", "🥈", "🥉"]
+
+
+@dataclass
+class LeaderboardSection:
+    window: Window
+    blocks: list[tuple[Game, list[Row]]]
+    limit: int = 10
+
+
+@dataclass
+class LeaderboardReply:
+    """Structured scores for cards, with the original text for CLI/accessibility/fallback."""
+
+    sections: list[LeaderboardSection]
+
+    def __str__(self) -> str:
+        return "\n\n".join(render_window(s.window, s.blocks, s.limit) for s in self.sections)
 
 
 KEYCAPS = {str(d): f"{d}\ufe0f\u20e3" for d in range(10)}

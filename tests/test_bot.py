@@ -31,7 +31,7 @@ def say(bot, sender, text, group="g-main", ago=timedelta(seconds=5)):
     msg = Inbound(f"h{next(_ids)}", group, sender, text, bot.now() - ago)
     reply = bot.handle(msg)
     bot.flush()
-    return reply
+    return str(reply) if reply is not None else None
 
 
 def wordle(n, guesses):

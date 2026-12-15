@@ -46,6 +46,21 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 
 Each leaderboard shortcut accepts an optional game, e.g. `/daily wordle`, `/weekly maptap`, or `/monthly plain`. Without a game, it shows all games with scores in that period. Days and weeks follow New York time; `/monthly` is a rolling 30-day window, not a calendar month.
 
+### Leaderboard cards
+
+Leaderboard replies arrive as PNG image cards with numbered ranks, aligned scores, and a highlighted first place. Longer results are split into numbered pages; the existing limits of 10 players per game (25 when filtering to one game) still apply. Ties keep their shared rank, and multi-day views show how many puzzles each person played.
+
+For copyable or screen-reader-friendly results, add `--text`: `/daily --text`, `/weekly wordle --text`, or `/lb wordle 7d --text`. Other commands still send text.
+
+Cards are generated locally with Pillow and bundled, OFL-licensed Noto Sans fonts, then uploaded to [Sendblue's media storage](https://docs.sendblue.com/api-v2/media/) and attached to the same group reply. No additional hosting service or credentials are required. The uploaded images contain the displayed player names and scores; they follow Sendblue's media storage policy. If rendering or uploading fails (including a name the bundled font cannot display), the bot sends the original text. A failed message send does not trigger a second text message because the first send may already have delivered.
+
+Preview the actual cards with fictional data, without contacting Sendblue:
+
+```bash
+.venv/bin/python -m gcbot.preview --output /tmp/gcbot-preview
+open /tmp/gcbot-preview/index.html  # or open the file in any browser
+```
+
 ## Configuration: `.env`
 
 Copy `.env.example` to `.env` and fill it in. The real `.env` is git-ignored.
