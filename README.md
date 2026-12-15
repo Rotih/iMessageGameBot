@@ -72,13 +72,19 @@ The bot lives in `/opt/gcbot`, runs as the `gcbot` user, and keeps its scores in
 
 ## Updating
 
-Push to GitHub, then on the Pi run:
+The Pi updates itself. Every hour `gcbot-update.timer` runs `deploy/update.sh`, which does nothing unless `main` has new commits. When it does, the script backs up the score files, pulls `main`, reinstalls dependencies, runs the tests and restarts the bot. If the tests fail or the bot doesn't come back up, it rolls back by itself. After a successful update it posts `✓ Updated to <commit>` in the test group.
+
+To update right away instead of waiting for the hour:
 
 ```bash
 sudo /opt/gcbot/deploy/update.sh
 ```
 
-The script pulls `main`, reinstalls dependencies, runs the tests, and restarts the bot. If the tests fail or the bot doesn't come back up, it rolls back by itself. Before every update it also backs up the score files.
+```bash
+systemctl list-timers gcbot-update.timer     # when the next check runs
+journalctl -u gcbot-update -n 30             # what the last checks did
+sudo systemctl disable --now gcbot-update.timer   # turn hourly updates off
+```
 
 ## Local development
 

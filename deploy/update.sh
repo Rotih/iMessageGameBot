@@ -1,16 +1,31 @@
 #!/usr/bin/env bash
 # Pull the latest code from GitHub, test it, restart the bot. Rolls back if anything fails.
+# After a successful update it posts "✓ Updated to <commit>" in the test group.
 #   sudo /opt/gcbot/deploy/update.sh            # main
 #   sudo /opt/gcbot/deploy/update.sh my-branch  # any other branch
+# gcbot-update.timer runs this every hour; it does nothing when there's nothing new.
 set -euo pipefail
+
+# The update replaces this very file; run from a copy so bash never reads a half-changed script.
+if [ -z "${GCBOT_UPDATE_COPY:-}" ]; then
+  copy=$(mktemp /tmp/gcbot-update.XXXXXX)
+  cp "$0" "$copy"
+  GCBOT_UPDATE_COPY="$copy" exec bash "$copy" "$@"
+fi
+trap 'rm -f "$GCBOT_UPDATE_COPY"' EXIT
 
 APP=/opt/gcbot
 DATA=/var/lib/gcbot
 BRANCH=${1:-main}
+UNITS=/etc/systemd/system
 
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 as_bot() { sudo -u gcbot -H "$@"; }
 cd "$APP"
+
+# One update at a time (the hourly timer and a manual run could overlap).
+exec 9>/run/gcbot-update.lock
+flock -n 9 || { echo "Another update is already running"; exit 0; }
 
 OLD=$(as_bot git rev-parse HEAD)
 as_bot git fetch --quiet origin "$BRANCH"
@@ -34,7 +49,7 @@ rollback() {
 STAMP=$(date +%F-%H%M)
 mkdir -p "$DATA/backups"
 for f in "$DATA"/scores-*.json; do
-  [ -e "$f" ] && cp -p "$f" "$DATA/backups/pre-update-$STAMP-$(basename "$f")"
+  if [ -e "$f" ]; then cp -p "$f" "$DATA/backups/pre-update-$STAMP-$(basename "$f")"; fi
 done
 chown -R gcbot:gcbot "$DATA/backups"
 
@@ -43,9 +58,24 @@ as_bot git log --oneline "$OLD..$NEW" | head -20 || true
 
 install_rev "$NEW"
 as_bot .venv/bin/python -m pytest -q || rollback "tests failed"
-install -m 644 "$APP/deploy/gcbot.service" /etc/systemd/system/gcbot.service
+
+install -m 644 "$APP/deploy/gcbot.service" "$UNITS/gcbot.service"
+FIRST_TIMER=0
+[ -f "$UNITS/gcbot-update.timer" ] || FIRST_TIMER=1
+install -m 644 "$APP/deploy/gcbot-update.service" "$UNITS/gcbot-update.service"
+install -m 644 "$APP/deploy/gcbot-update.timer" "$UNITS/gcbot-update.timer"
 systemctl daemon-reload
+# Turn hourly updates on the first time only, so `systemctl disable gcbot-update.timer` sticks.
+if [ "$FIRST_TIMER" -eq 1 ]; then
+  systemctl enable --now gcbot-update.timer
+  echo "Hourly auto-updates are on (gcbot-update.timer)"
+fi
+
 systemctl restart gcbot
 sleep 10
 systemctl is-active --quiet gcbot || rollback "the bot didn't start"
 echo "✓ Updated to ${NEW:0:7}"
+
+# Announce in the test group. A failed post never fails the update.
+as_bot .venv/bin/python -m gcbot say --group test "✓ Updated to ${NEW:0:7}" \
+  || echo "(couldn't post to the test group)"

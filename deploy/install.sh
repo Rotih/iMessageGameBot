@@ -42,11 +42,14 @@ if [ ! -f "$APP/.env" ]; then
   chmod 600 "$APP/.env"
 fi
 
-echo "==> Installing the systemd service"
+echo "==> Installing the systemd service and hourly auto-update timer"
 install -m 644 "$APP/deploy/gcbot.service" /etc/systemd/system/gcbot.service
+install -m 644 "$APP/deploy/gcbot-update.service" /etc/systemd/system/gcbot-update.service
+install -m 644 "$APP/deploy/gcbot-update.timer" /etc/systemd/system/gcbot-update.timer
 chmod +x "$APP/deploy/"*.sh
 systemctl daemon-reload
 systemctl enable gcbot >/dev/null
+systemctl enable --now gcbot-update.timer >/dev/null
 
 if [ "$FIRST_RUN" -eq 1 ]; then
   echo

@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the iMessage games bot from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/gcbot/deploy/update.sh
+TimeoutStartSec=20min
