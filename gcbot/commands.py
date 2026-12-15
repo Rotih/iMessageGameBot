@@ -41,6 +41,7 @@ HELP = (
     "/register Name name@icloud.com (iMessage email)\n"
     "/register Name: name yourself\n"
     "/inactive: time since everyone's last message\n"
+    "/clanker <question>: ask the bot\n"
     "/games · /ping · /help\n"
     "Just post your share text and it's counted."
 )
@@ -98,6 +99,7 @@ class Commands:
             "games": self.games,
             "inactive": self.inactive,
             "ping": self.ping,
+            "clanker": self.clanker,
             "help": self.help,
         }
 
@@ -206,6 +208,13 @@ class Commands:
 
     def ping(self, args: str, sender: str) -> str:
         return f"Pong {random.choice(PONG_EMOJI)}"
+
+    def clanker(self, args: str, sender: str) -> str:
+        """Ask the bot anything. Placeholder: always answers 21 until it's wired to a model."""
+        question = args.strip().strip('"“”\'').strip()
+        if not question:
+            return 'Ask me something: /clanker "What\'s 9 + 10"'
+        return "21"
 
     def help(self, args: str, sender: str) -> str:
         return HELP

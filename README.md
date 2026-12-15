@@ -43,6 +43,7 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 | `/register Name` | names yourself |
 | `/inactive` | everyone in the chat, most recently active first, with time since their last message ("5h", "3d", "2w 1d"). People join the list from the first message the bot sees after the update; `+` means they haven't posted since. |
 | `/games` | the games, with links |
+| `/clanker "What's 9 + 10"` | asks the bot a question. For now it always answers `21`; it will become a real AI answer later. |
 | `/ping` | `Pong 🦐` (a random emoji) |
 | `/help` | the command list |
 

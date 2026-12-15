@@ -45,6 +45,12 @@ def test_ignores_junk_and_unknown_commands(bot):
     assert bot.chats["g-main"].store.data["scores"] == {}
 
 
+def test_clanker_placeholder(bot):
+    assert say(bot, ALEX, '/clanker "What\'s 9 + 10"') == "21"
+    assert say(bot, ALEX, "/Clanker what's the capital of France?") == "21"
+    assert say(bot, ALEX, "/clanker").startswith("Ask me something")
+
+
 def test_ping_and_games(bot):
     assert say(bot, ALEX, "/ping").startswith("Pong ")
     games = say(bot, ALEX, "/GAMES")
