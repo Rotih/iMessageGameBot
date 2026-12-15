@@ -102,13 +102,13 @@ def test_leaderboard_today_and_week(bot):
 
     out = say(bot, SAM, "/leaderboard")
     today, week = out.split("\n\n\n")
-    assert today.startswith("Today\nTue Dec 15")
-    assert "1. Alex — 2/6\n2. Priya — 4/6\n3. ••• 0103 — X/6" in today
-    assert "1. Priya — 5,500 m\n2. Alex — 4,000 m" in today
-    assert week.startswith("This week\nDec 14–20")
+    assert today.startswith("DAILY WINS\nToday · Tue Dec 15")
+    assert "1. Alex — 2/6\n│ 2. Priya — 4/6\n│ 3. ••• 0103 — X/6" in today
+    assert "1. Priya — 5,500 m\n│ 2. Alex — 4,000 m" in today
+    assert week.startswith("This week · Dec 14–20")
     # Alex and Priya tie at 7/12 over 2 games: both are 1st (Alex posted first, so listed first),
     # and the next place is 3rd
-    assert "1. Alex — 7/12 · 2 played\n1. Priya — 7/12 · 2 played\n3. ••• 0103 — 7/6 · 1 played" in week
+    assert "1. Alex — 7/12 · 2 played\n│ 1. Priya — 7/12 · 2 played\n│ 3. ••• 0103 — 7/6 · 1 played" in week
 
 
 def test_ties_share_a_place():
@@ -130,7 +130,7 @@ def test_leaderboard_yesterday_and_single_game(bot):
     say(bot, ALEX, wordle(2004, 5))
     say(bot, ALEX, wordle(2005, 2))
     y = say(bot, ALEX, "/leaderboard 24")
-    assert y.startswith("Yesterday\nMon Dec 14") and "••• 0101 — 5/6" in y
+    assert y.startswith("DAILY WINS\nYesterday · Mon Dec 14") and "••• 0101 — 5/6" in y
     assert "Yesterday" in say(bot, ALEX, "/lb 24h")
     only = say(bot, ALEX, "/leaderboard wordle 7d")
     assert "Wordle" in only and "Plain" not in only
@@ -143,14 +143,14 @@ def test_empty_leaderboard(bot):
 
 @pytest.mark.parametrize("shortcut,label,total", [
     ("daily", "Today · Tue Dec 15", "5/6"),
-    ("weekly", "This week\nDec 14–20", "9/12 · 2 played"),
+    ("weekly", "This week · Dec 14–20", "9/12 · 2 played"),
     ("yesterday", "Yesterday · Mon Dec 14", "4/6"),
     ("lastweek", "Last week · Dec 7–13", "3/6 · 1 played"),
     ("monthly", "Last 30 days · Nov 16–Dec 15", "14/24 · 4 played"),
     ("alltime", "All time", "15/30 · 5 played"),
 ])
 def test_leaderboard_shortcuts(bot, shortcut, label, total):
-    label = label.replace(" · ", "\n")
+    label = "DAILY WINS\n" + label
     empty = say(bot, ALEX, f"/{shortcut}")
     assert empty == f"{label}\n\nNo scores yet."
     say(bot, ALEX, "/register Alex")
@@ -183,12 +183,12 @@ def test_leaderboard_shortcuts_reset_at_new_york_midnight(bot):
     say(bot, ALEX, wordle(2010, 3))
     daily = say(bot, ALEX, "/daily")
     weekly = say(bot, ALEX, "/weekly")
-    assert "Today\nSun Dec 20" in daily and "0101 — 3/6" in daily
-    assert "This week\nDec 14–20" in weekly and "0101 — 3/6 · 1 played" in weekly
+    assert "Today · Sun Dec 20" in daily and "0101 — 3/6" in daily
+    assert "This week · Dec 14–20" in weekly and "0101 — 3/6 · 1 played" in weekly
 
     bot.clock["now"] += timedelta(minutes=1)
-    assert say(bot, ALEX, "/daily") == "Today\nMon Dec 21\n\nNo scores yet."
-    assert say(bot, ALEX, "/weekly") == "This week\nDec 21–27\n\nNo scores yet."
+    assert say(bot, ALEX, "/daily") == "DAILY WINS\nToday · Mon Dec 21\n\nNo scores yet."
+    assert say(bot, ALEX, "/weekly") == "DAILY WINS\nThis week · Dec 21–27\n\nNo scores yet."
     assert "0101 — 3/6" in say(bot, ALEX, "/yesterday")
     assert "0101 — 3/6 · 1 played" in say(bot, ALEX, "/lastweek")
     say(bot, ALEX, wordle(2011, 2))

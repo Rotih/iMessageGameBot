@@ -69,7 +69,7 @@ h2{font-size:13px;letter-spacing:1px;color:#616166;margin:0 0 16px}
 .note{font-size:12px;line-height:1.6;color:#616166;margin-top:24px}
 @media(max-width:650px){main{padding:24px}.comparison{grid-template-columns:1fr}}
 </style><main><h1>Clean. Searchable. Still a message.</h1>
-<div class="intro">A compact scoreboard with participation totals, emphasized leaders, and clear ties.</div>
+<div class="intro">Open-sided text panels with participation totals, emphasized leaders, and clear ties.</div>
 <div class="comparison"><section><h2>UNSTYLED FALLBACK</h2><div class="bubble">"""
     page += html.escape(str(reply)) + '</div></section><section><h2>NATIVE STYLES</h2><div class="bubble">'
     page += styled_html(reply) + '</div></section></div><p class="note">Local reference preview from the actual content and formatting ranges. '

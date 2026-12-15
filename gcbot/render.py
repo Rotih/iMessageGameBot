@@ -67,13 +67,15 @@ def _count(count: int, noun: str) -> str:
 
 def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
     text = _Text()
+    text.add("DAILY WINS", "bold")
+    text.add("\n")
     for section_index, section in enumerate(sections):
         if section_index:
             text.add("\n\n\n")
         title, _, dates = section.window.label.partition(" · ")
         text.add(title, "bold")
         if dates:
-            text.add("\n")
+            text.add(" · ")
             text.add(dates, "italic")
         if not section.blocks:
             text.add("\n\nNo scores yet.")
@@ -84,22 +86,25 @@ def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
             text.add(" · ".join((_count(len(players), "player"),
                                  _count(len(section.blocks), "game"), _count(scores, "score"))), "italic")
         for game, rows in section.blocks:
-            text.add("\n\n")
+            text.add("\n\n╭─ ")
             text.add(game.name, "bold")
             places = ranks(game, rows)
-            detail = _count(len(rows), "player")
             leaders = places.count(1)
             if leaders > 1:
-                detail += f" · {leaders} tied for first"
-            text.add(f" · {detail}", "italic")
+                text.add("\n│ ")
+                text.add(f"{leaders} tied for first", "italic")
             for index, row in enumerate(rows[:section.limit]):
                 one = section.window.single_day and row.games == 1 and row.display
                 total = row.display if one else game.fmt_total(row.value, row.allowed)
-                text.add("\n")
+                text.add("\n│ ")
                 text.add(f"{places[index]}. {row.name} — ", "bold" if places[index] == 1 else None)
                 text.add(total, "bold" if places[index] == 1 else None)
                 if not section.window.single_day:
                     text.add(f" · {row.games} played", "italic")
             if len(rows) > section.limit:
-                text.add(f"\n+ {len(rows) - section.limit} more", "italic")
+                text.add("\n│ ")
+                text.add(f"+ {len(rows) - section.limit} more", "italic")
+            direction = "Lower" if game.kind in ("ratio", "sum_low") else "Higher"
+            text.add("\n╰─ ")
+            text.add(f"{direction} is better · {_count(len(rows), 'player')}", "italic")
     return text.reply()
