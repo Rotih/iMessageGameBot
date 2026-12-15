@@ -48,7 +48,7 @@ Each leaderboard shortcut accepts an optional game, e.g. `/daily wordle`, `/week
 
 ### Searchable rich-text leaderboards
 
-Leaderboards are ordinary text messages with numbered ranks, clear spacing, and native bold/italic styling. Period and game headings are bold, dates and puzzle counts are italic, and first-place scores are bold (including ties). Names and scores stay searchable, selectable, copyable, and available to screen readers. No image attachments or media uploads are used.
+Leaderboards are ordinary text messages with numbered ranks, clear spacing, and native bold/italic styling. Each period starts with a compact count of unique players, games, and submitted scores. Game headings include participation counts and call out ties for first. Period/game headings and first-place rows are bold; dates, participation details, and puzzle counts are italic. Summaries include players below the display limit, and ties receive equal emphasis. Names and scores stay searchable, selectable, copyable, and available to screen readers. No image attachments or media uploads are used.
 
 [Sendblue's native text formatting](https://docs.sendblue.com/api/resources/groups/methods/send_message/) requires an updated V2 Mac worker/native helper on macOS 15+ and compatible Apple Messages clients. Older workers, AppleScript paths, and other transports receive the same readable text without styles. Formatting ranges use UTF-16 offsets, so names containing emoji or non-Latin characters are preserved correctly.
 

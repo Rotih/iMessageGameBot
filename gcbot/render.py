@@ -61,6 +61,10 @@ def ranks(game: Game, rows: list[Row]) -> list[int]:
     return out
 
 
+def _count(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
 def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
     text = _Text()
     for section_index, section in enumerate(sections):
@@ -73,14 +77,26 @@ def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
             text.add(dates, "italic")
         if not section.blocks:
             text.add("\n\nNo scores yet.")
+        else:
+            players = {row.who for _, rows in section.blocks for row in rows}
+            scores = sum(row.games for _, rows in section.blocks for row in rows)
+            text.add("\n")
+            text.add(" · ".join((_count(len(players), "player"),
+                                 _count(len(section.blocks), "game"), _count(scores, "score"))), "italic")
         for game, rows in section.blocks:
             text.add("\n\n")
             text.add(game.name, "bold")
             places = ranks(game, rows)
+            detail = _count(len(rows), "player")
+            leaders = places.count(1)
+            if leaders > 1:
+                detail += f" · {leaders} tied for first"
+            text.add(f" · {detail}", "italic")
             for index, row in enumerate(rows[:section.limit]):
                 one = section.window.single_day and row.games == 1 and row.display
                 total = row.display if one else game.fmt_total(row.value, row.allowed)
-                text.add(f"\n{places[index]}. {row.name} — ")
+                text.add("\n")
+                text.add(f"{places[index]}. {row.name} — ", "bold" if places[index] == 1 else None)
                 text.add(total, "bold" if places[index] == 1 else None)
                 if not section.window.single_day:
                     text.add(f" · {row.games} played", "italic")

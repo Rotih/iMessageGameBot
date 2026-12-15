@@ -159,12 +159,12 @@ def test_leaderboard_shortcuts(bot, shortcut, label, total):
         say(bot, ALEX, wordle(2005 + offset, guesses))
         say(bot, ALEX, f"Plain #{59 + offset} ✈️ 4,000 m\n🎯")
     out = say(bot, ALEX, f"/{shortcut}")
-    assert out.startswith(f"{label}\n\n")
+    assert out.startswith(f"{label}\n")
     assert out.count(label) == 1
     assert f"Alex — {total}" in out
     assert "Wordle" in out and "Plain" in out
     filtered = say(bot, ALEX, f"  /{shortcut.upper()}   WoRdLe  ")
-    assert filtered.startswith(f"{label}\n\n")
+    assert filtered.startswith(f"{label}\n")
     assert f"Alex — {total}" in filtered
     assert "Wordle" in filtered and "Plain" not in filtered
 

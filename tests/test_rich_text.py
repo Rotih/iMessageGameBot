@@ -38,12 +38,37 @@ def styled_segments(reply):
 
 def test_readable_searchable_content_and_native_hierarchy():
     reply = render_leaderboard([section()])
-    assert str(reply) == "Today\nTue Dec 15\n\nWordle\n1. Alex — 2/6\n2. Priya — 3/6"
+    assert str(reply) == "Today\nTue Dec 15\n2 players · 1 game · 2 scores\n\nWordle · 2 players\n1. Alex — 2/6\n2. Priya — 3/6"
     assert styled_segments(reply) == [
         ("Today", ["bold"]), ("Tue Dec 15", ["italic"]),
-        ("Wordle", ["bold"]), ("2/6", ["bold"]),
+        ("2 players · 1 game · 2 scores", ["italic"]),
+        ("Wordle", ["bold"]), (" · 2 players", ["italic"]),
+        ("1. Alex — ", ["bold"]), ("2/6", ["bold"]),
     ]
     assert "**" not in reply.content and "🏆" not in reply.content
+
+
+def test_scoreboard_summary_counts_unique_players_and_scores_before_truncation():
+    wordle = [Row("a", "Alex", 4, 12, 2, "1"), Row("b", "Sam", 3, 6, 1, "2"),
+              Row("c", "Sam", 12, 18, 3, "3")]
+    plain = [Row("a", "Alex", 10000, 0, 4, "1"), Row("d", "Priya", 8000, 0, 2, "2")]
+    reply = render_leaderboard([LeaderboardSection(parse_window("week", TODAY),
+                               [(BY_ID["wordle"], wordle), (BY_ID["plain"], plain)], limit=1)])
+    assert "4 players · 2 games · 12 scores" in reply.content
+    assert "Wordle · 3 players" in reply.content and "Plain · 2 players" in reply.content
+    assert "+ 2 more" in reply.content and "+ 1 more" in reply.content
+    assert "Sam" not in reply.content  # hidden rows still contribute to the summary
+
+
+def test_single_player_grammar_and_joint_leaders_include_hidden_rows():
+    solo = render_leaderboard([section(rows=[Row("1", "Alex", 2, 6, 1, "1", "2/6")])])
+    assert "1 player · 1 game · 1 score" in solo.content
+    assert "Wordle · 1 player\n" in solo.content
+    assert "tied" not in solo.content
+    rows = [Row(str(i), name, 2, 6, 1, str(i), "2/6") for i, name in enumerate(["Alex", "Priya", "Sam"])]
+    tied = render_leaderboard([section(rows=rows, limit=1)])
+    assert "Wordle · 3 players · 3 tied for first" in tied.content
+    assert ("1. Alex — ", ["bold"]) in styled_segments(tied)
 
 
 def test_utf16_ranges_preserve_emoji_cjk_accents_and_combining_names():
@@ -57,7 +82,8 @@ def test_utf16_ranges_preserve_emoji_cjk_accents_and_combining_names():
     assert segments.count((" · 1 played", ["italic"])) == 5
     # Native formatting uses UTF-16 offsets even after non-BMP names.
     second_score = reply.content.index("3/6", reply.content.index("李"))
-    span = [s for s in reply.text_formatting if s["start"] > second_score][0]
+    span = next(s for s in reply.text_formatting
+                if s["start"] == len(reply.content[:second_score].encode("utf-16-le")) // 2)
     assert span["start"] == len(reply.content[:second_score].encode("utf-16-le")) // 2
 
 
@@ -66,7 +92,7 @@ def test_ties_failed_guesses_limits_and_multi_period_layout():
             for i, (score, display) in enumerate([(2, "2/6"), (2, "2/6"), (7, "X/6"), (7, "X/6")])]
     reply = render_leaderboard([section(rows=rows, limit=3), section("week", rows, 3)])
     assert "1. Player 0 — 2/6\n1. Player 1 — 2/6\n3. Player 2 — X/6\n+ 1 more" in reply.content
-    assert "\n\n\nThis week\nDec 14–20\n\nWordle" in reply.content
+    assert "\n\n\nThis week\nDec 14–20\n4 players · 1 game · 4 scores\n\nWordle" in reply.content
     assert "3. Player 2 — 7/6 · 1 played" in reply.content
     assert "Player 3" not in reply.content
     assert styled_segments(reply).count(("2/6", ["bold"])) == 4
@@ -143,4 +169,4 @@ def test_reference_preview_escapes_names_and_uses_exact_styles():
     reply = render_leaderboard([section(rows=[Row("1", "Alex🔥 <&>", 2, 6, 1, "1", "2/6")])])
     preview = styled_html(reply)
     assert "<strong>Today</strong>\n<em>Tue Dec 15</em>" in preview
-    assert "Alex🔥 &lt;&amp;&gt; — <strong>2/6</strong>" in preview
+    assert "<strong>1. Alex🔥 &lt;&amp;&gt; — </strong><strong>2/6</strong>" in preview

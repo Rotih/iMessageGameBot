@@ -22,8 +22,9 @@ def sample_reply(command: str = "/daily") -> LeaderboardReply:
         bot = Bot(ZoneInfo("America/New_York"), clock=lambda: now)
         bot.add_group("preview", "preview", Store(Path(directory) / "scores.json"))
         number = 0
-        for person, guesses, metres in [("Alex", 2, 4000), ("Priya", 3, 5500), ("Sam", 4, 3800)]:
+        for person, guesses, yesterday, metres in [("Alex", 2, 5, 4000), ("Priya", 3, 4, 5500), ("Sam", 4, 5, 3800)]:
             for content in [f"/register {person}", f"Wordle 2,005 {guesses}/6\n🟩🟩🟩🟩🟩",
+                            f"Wordle 2,004 {yesterday}/6\n🟩🟩🟩🟩🟩",
                             f"Plain #59 ✈️ {metres:,} m\n🎯"]:
                 number += 1
                 bot.handle(Inbound(str(number), "preview", person, content, now))
@@ -68,7 +69,7 @@ h2{font-size:13px;letter-spacing:1px;color:#616166;margin:0 0 16px}
 .note{font-size:12px;line-height:1.6;color:#616166;margin-top:24px}
 @media(max-width:650px){main{padding:24px}.comparison{grid-template-columns:1fr}}
 </style><main><h1>Clean. Searchable. Still a message.</h1>
-<div class="intro">The same names and scores, with native bold and italic styling where supported.</div>
+<div class="intro">A compact scoreboard with participation totals, emphasized leaders, and clear ties.</div>
 <div class="comparison"><section><h2>UNSTYLED FALLBACK</h2><div class="bubble">"""
     page += html.escape(str(reply)) + '</div></section><section><h2>NATIVE STYLES</h2><div class="bubble">'
     page += styled_html(reply) + '</div></section></div><p class="note">Local reference preview from the actual content and formatting ranges. '
