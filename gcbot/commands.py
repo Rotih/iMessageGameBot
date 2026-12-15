@@ -14,6 +14,7 @@ from .store import Store
 PONG_EMOJI = ["🏓", "🦐", "✈️", "🟩", "🌍", "💼", "🎯", "🔥", "👋", "🤖", "🫡", "⚡️"]
 
 PHONE_RE = re.compile(r"(?<!\d)(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}(?!\d)")
+EMAIL_RE = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
 
 HELP = (
     "🤖 Daily games bot\n"
@@ -22,6 +23,7 @@ HELP = (
     "/leaderboard 7d | 30d | all\n"
     "/leaderboard wordle 7d: one game\n"
     "/register Name (555)123-4567\n"
+    "/register Name name@icloud.com (iMessage email)\n"
     "/register Name: name yourself\n"
     "/games · /ping · /help\n"
     "Just post your share text and it's counted."
@@ -94,20 +96,48 @@ class Commands:
         )
 
     def register(self, args: str, sender: str) -> str:
-        m = PHONE_RE.search(args)
-        if m:
-            who = normalize_phone(m.group(0))
-            if who is None:
-                return "Couldn't read that number. Try /register Name (555)123-4567"
-            name = clean_name(args[: m.start()] + " " + args[m.end():])
-        else:
-            who = sender
-            name = clean_name(args)
+        who, rest = self._register_target(args, sender)
+        if who is None:
+            return "Couldn't read that number. Try /register Name (555)123-4567"
+        name = clean_name(rest)
         if not name:
             return "Usage: /register Name (555)123-4567, or /register Name for yourself"
         self.store.set_name(who, name, self.now())
         label = pretty_phone(who) if who.startswith("+") else who
         return f"✅ {label} is now {name}"
+
+    def _register_target(self, args: str, sender: str) -> tuple[Optional[str], str]:
+        """Who is being named, and the text left over for the name.
+
+        Accepts a phone number, an iMessage email, or the label the bot already shows for
+        an email user (e.g. "2varenyagupta" for 2varenyagupta@gmail.com). Otherwise: the sender.
+        """
+        m = EMAIL_RE.search(args)
+        if m:
+            return self._known_id(m.group(0)) or m.group(0).lower(), args[: m.start()] + " " + args[m.end():]
+        m = PHONE_RE.search(args)
+        if m:
+            return normalize_phone(m.group(0)), args[: m.start()] + " " + args[m.end():]
+        words = args.split()
+        for i, w in enumerate(words):
+            who = self._email_user_by_label(w)
+            if who:
+                return who, " ".join(words[:i] + words[i + 1 :])
+        return sender, args
+
+    def _known_ids(self) -> set[str]:
+        ids = set(self.store.data["users"])
+        ids.update(s.get("phone", "") for s in self.store.scores())
+        ids.discard("")
+        return ids
+
+    def _known_id(self, email: str) -> Optional[str]:
+        return next((i for i in self._known_ids() if i.lower() == email.lower()), None)
+
+    def _email_user_by_label(self, word: str) -> Optional[str]:
+        word = word.strip("@").lower()
+        matches = [i for i in self._known_ids() if "@" in i and i.split("@", 1)[0].lower() == word]
+        return matches[0] if len(matches) == 1 else None
 
     def games(self, args: str, sender: str) -> str:
         lines = ["🎮 Tracked games"]

@@ -70,3 +70,13 @@ def test_interval_and_backoff(tmp_path):
     for _ in range(5):
         d = p.backoff(RuntimeError())
     assert d == 60
+
+
+def test_night_mode_follows_pacific_time(tmp_path):
+    p, _ = make(tmp_path, [])
+    pt = ZoneInfo("America/Los_Angeles")
+    assert p.is_night(datetime(2026, 12, 15, 1, 0, tzinfo=pt))
+    assert p.is_night(datetime(2026, 12, 15, 6, 59, tzinfo=pt))
+    assert not p.is_night(datetime(2026, 12, 15, 7, 0, tzinfo=pt))
+    # 2:30 am New York is 11:30 pm Pacific: not night yet
+    assert not p.is_night(datetime(2026, 12, 15, 2, 30, tzinfo=ZoneInfo("America/New_York")))

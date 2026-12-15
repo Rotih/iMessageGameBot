@@ -14,7 +14,7 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 
 ## How it works
 
-- **Polling:** the bot polls Sendblue every 5 s while the chat is active, every 30 s after 10 quiet minutes, and every 60 s from 1 to 7 am. On a rate-limit or server error it backs off.
+- **Polling:** the bot polls Sendblue every 5 s while the chat is active, every 30 s after 10 quiet minutes, and every 60 s from 1 to 7 am Pacific (puzzle days still follow New York time). On a rate-limit or server error it backs off.
 - **Recognising shares:** each share is matched on its header line ("Wordle 2,005 5/6", "Plain #58", "geodle.me 1680 7/7"…), so it doesn't matter whether the link arrives in the same text or a separate one. Tapbacks that quote a share are ignored.
 - **Which day a score counts for:** the puzzle number sets the day. All five games reset at midnight New York time. Today's and yesterday's puzzles count, older ones are skipped, and each person's first submission for a puzzle wins.
 - **Storage:** each group has its own JSON file (`scores-main.json`, `scores-test.json`). Files are written atomically, with daily backups kept for 14 days.

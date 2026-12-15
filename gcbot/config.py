@@ -40,6 +40,10 @@ class Config:
     poll_active: int = 5
     poll_idle: int = 30
     poll_night: int = 60
+    # Night mode has its own clock: puzzle days follow New York, the group sleeps on Pacific time.
+    night_tz: ZoneInfo = ZoneInfo("America/Los_Angeles")
+    night_start: int = 1  # hour, inclusive
+    night_end: int = 7  # hour, exclusive
     catchup_hours: int = 12
     data_dir: Path = ROOT / "data"
     log_level: str = "INFO"
@@ -81,6 +85,9 @@ def load_config() -> Config:
         poll_active=_int("GCBOT_POLL_ACTIVE", 5),
         poll_idle=_int("GCBOT_POLL_IDLE", 30),
         poll_night=_int("GCBOT_POLL_NIGHT", 60),
+        night_tz=ZoneInfo(e.get("GCBOT_NIGHT_TZ", "").strip() or "America/Los_Angeles"),
+        night_start=_int("GCBOT_NIGHT_START", 1),
+        night_end=_int("GCBOT_NIGHT_END", 7),
         catchup_hours=_int("GCBOT_CATCHUP_HOURS", 12),
         data_dir=data_dir,
         log_level=e.get("GCBOT_LOG_LEVEL", "").strip().upper() or "INFO",

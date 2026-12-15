@@ -21,7 +21,6 @@ PAGE = 50
 MAX_PAGES = 6
 OVERLAP = timedelta(minutes=10)
 QUIET_AFTER = timedelta(minutes=10)
-NIGHT_HOURS = range(1, 7)  # 1:00–6:59 New York time
 MAX_BACKOFF = 60
 
 
@@ -69,10 +68,18 @@ class Poller:
     def tick(self) -> None:
         msgs = self.fetch_new()
         for m in msgs:
+            seen_at = datetime.now(timezone.utc)
             reply = self.bot.handle(m)
-            self.last_activity = datetime.now(timezone.utc)
+            self.last_activity = seen_at
             if reply:
                 self.reply(m.group_id, reply)
+                done = datetime.now(timezone.utc)
+                log.info(
+                    "Reply delay %.1fs (message → bot saw it %.1fs, sending %.1fs)",
+                    (done - m.sent_at).total_seconds(),
+                    (seen_at - m.sent_at).total_seconds(),
+                    (done - seen_at).total_seconds(),
+                )
             if m.sent_at > self.high_water:
                 self.high_water = m.sent_at
         self.bot.flush()
@@ -88,12 +95,16 @@ class Poller:
 
     # ---------- pacing ----------
     def interval(self) -> int:
-        now = datetime.now(self.cfg.tz)
-        if now.hour in NIGHT_HOURS:
+        if self.is_night():
             return self.cfg.poll_night
         if datetime.now(timezone.utc) - self.last_activity > QUIET_AFTER:
             return self.cfg.poll_idle
         return self.cfg.poll_active
+
+    def is_night(self, now: Optional[datetime] = None) -> bool:
+        hour = (now or datetime.now(timezone.utc)).astimezone(self.cfg.night_tz).hour
+        start, end = self.cfg.night_start, self.cfg.night_end
+        return start <= hour < end if start <= end else hour >= start or hour < end
 
     def backoff(self, err: Exception) -> float:
         self.errors += 1

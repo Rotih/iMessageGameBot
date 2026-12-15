@@ -169,3 +169,29 @@ def test_store_survives_reload_and_corruption(tmp_path):
     assert Store(p).name_for(ALEX) == "Alex"
     p.write_text("{not json")  # simulate a corrupted file
     assert Store(p).name_for(ALEX) == "Alex"  # restored from today's backup
+
+
+EMAIL_USER = "2someone@example.com"
+
+
+def test_register_email_user_by_label(bot):
+    # An iMessage-email user posts a score; the board shows them as "2someone".
+    say(bot, EMAIL_USER, wordle(2005, 3))
+    assert "2someone 3/6" in say(bot, ALEX, "/leaderboard")
+    reply = say(bot, ALEX, "/register 2someone Varenya")
+    assert reply == f"✅ {EMAIL_USER} is now Varenya"
+    users = bot.chats["g-main"].store.data["users"]
+    assert users[EMAIL_USER]["name"] == "Varenya" and ALEX not in users
+    assert "Varenya 3/6" in say(bot, ALEX, "/leaderboard")
+
+
+@pytest.mark.parametrize("args", ["Varenya 2someone@example.com", "2Someone@Example.com Varenya"])
+def test_register_by_email(bot, args):
+    say(bot, EMAIL_USER, wordle(2005, 3))
+    say(bot, ALEX, f"/register {args}")
+    assert bot.chats["g-main"].store.data["users"][EMAIL_USER]["name"] == "Varenya"
+
+
+def test_register_email_before_they_post(bot):
+    say(bot, ALEX, "/register Sam sam@icloud.com")
+    assert bot.chats["g-main"].store.data["users"]["sam@icloud.com"]["name"] == "Sam"
