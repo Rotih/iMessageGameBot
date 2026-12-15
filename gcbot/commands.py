@@ -16,9 +16,24 @@ PONG_EMOJI = ["🏓", "🦐", "✈️", "🟩", "🌍", "💼", "🎯", "🔥", 
 PHONE_RE = re.compile(r"(?<!\d)(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}(?!\d)")
 EMAIL_RE = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
 
+LEADERBOARD_SHORTCUTS = {
+    "daily": "today",
+    "weekly": "week",
+    "yesterday": "yesterday",
+    "lastweek": "lastweek",
+    "monthly": "30d",
+    "alltime": "all",
+}
+
 HELP = (
     "🤖 Daily games bot\n"
-    "/leaderboard: today + last 7 days\n"
+    "/leaderboard: today + this week\n"
+    "/daily: today only\n"
+    "/weekly: this week (Mon–Sun)\n"
+    "/yesterday · /lastweek (previous Mon–Sun)\n"
+    "/monthly: last 30 days · /alltime: all scores\n"
+    "Shortcuts accept a game: /daily wordle\n"
+    "Days and weeks reset at midnight New York time.\n"
     "/leaderboard 24: yesterday\n"
     "/leaderboard lastweek | 7d | 30d | all\n"
     "/leaderboard wordle 7d: one game\n"
@@ -90,8 +105,15 @@ class Commands:
         m = re.match(r"^\s*/([A-Za-z]+)\b(.*)$", text or "", re.DOTALL)
         if not m:
             return None
-        fn = self.table.get(m.group(1).lower())
-        return fn(m.group(2).strip(), sender) if fn else None
+        command, args = m.group(1).lower(), m.group(2).strip()
+        if command in LEADERBOARD_SHORTCUTS:
+            game = find_game(args) if args else None
+            if args and game is None:
+                return f"Usage: /{command} [game]. See /games for supported games."
+            window = LEADERBOARD_SHORTCUTS[command]
+            return self.leaderboard(f"{game.id} {window}" if game else window, sender)
+        fn = self.table.get(command)
+        return fn(args, sender) if fn else None
 
     # ---------- commands ----------
     def leaderboard(self, args: str, sender: str) -> str:

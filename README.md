@@ -31,12 +31,20 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 | `/leaderboard lastweek` | last Monday–Sunday |
 | `/leaderboard 7d` · `30d` · `2w` · `all` | rolling windows |
 | `/leaderboard wordle` (or `wordle 7d`) | one game only: today and this week, or any window |
+| `/daily` | today's leaderboard only |
+| `/weekly` | this week's leaderboard only (Monday–Sunday) |
+| `/yesterday` | yesterday's leaderboard |
+| `/lastweek` | last Monday–Sunday's leaderboard |
+| `/monthly` | rolling last 30 days, including today |
+| `/alltime` | all-time leaderboard |
 | `/register Name (555)123-4567` | names a number (any common format) |
 | `/register Name` | names yourself |
 | `/inactive` | everyone in the chat, most recently active first, with time since their last message ("5h", "3d", "2w 1d"). People join the list from the first message the bot sees after the update; `+` means they haven't posted since. |
 | `/games` | the games, with links |
 | `/ping` | `Pong 🦐` (a random emoji) |
 | `/help` | the command list |
+
+Each leaderboard shortcut accepts an optional game, e.g. `/daily wordle`, `/weekly maptap`, or `/monthly plain`. Without a game, it shows all games with scores in that period. Days and weeks follow New York time; `/monthly` is a rolling 30-day window, not a calendar month.
 
 ## Configuration: `.env`
 
