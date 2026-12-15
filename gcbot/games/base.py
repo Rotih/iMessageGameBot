@@ -64,6 +64,7 @@ class Game:
     emoji: str = ""
     # "ratio": total = guesses used / guesses allowed, lower is better
     # "sum":   total = sum of values, higher is better
+    # "sum_low": total = sum of values, lower is better (times, strokes, mistakes)
     kind: str = "sum"
     unit: str = ""
     anchor_puzzle: int = 0

@@ -68,6 +68,8 @@ class Row:
     def sort_key(self, game: Game):
         if game.kind == "ratio":
             primary = self.value / self.allowed if self.allowed else 99
+        elif game.kind == "sum_low":
+            primary = self.value
         else:
             primary = -self.value
         return (primary, -self.games, self.first_ts)

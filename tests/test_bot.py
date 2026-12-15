@@ -195,3 +195,14 @@ def test_register_by_email(bot, args):
 def test_register_email_before_they_post(bot):
     say(bot, ALEX, "/register Sam sam@icloud.com")
     assert bot.chats["g-main"].store.data["users"]["sam@icloud.com"]["name"] == "Sam"
+
+
+def test_sum_low_kind_ranks_lowest_first():
+    from gcbot.games.base import Game
+    from gcbot.scoring import Row
+
+    g = Game()
+    g.kind = "sum_low"
+    fast = Row("a", "A", 30, 0, 1, "1")
+    slow = Row("b", "B", 90, 0, 1, "0")
+    assert sorted([slow, fast], key=lambda r: r.sort_key(g))[0] is fast
