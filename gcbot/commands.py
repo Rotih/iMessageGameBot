@@ -110,7 +110,7 @@ class Commands:
         """Who is being named, and the text left over for the name.
 
         Accepts a phone number, an iMessage email, or the label the bot already shows for
-        an email user (e.g. "2varenyagupta" for 2varenyagupta@gmail.com). Otherwise: the sender.
+        an email user (e.g. "2someone" for 2someone@example.com). Otherwise: the sender.
         """
         m = EMAIL_RE.search(args)
         if m:
