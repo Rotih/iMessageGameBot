@@ -26,7 +26,7 @@ class Geodle(Game):
     url = "https://geodle.me"
     emoji = "🌍"
     kind = "ratio"
-    anchor_puzzle = 1679
+    anchor_puzzle = 1680
     anchor_date = date(2026, 12, 14)
     how_scored = "guesses used / guesses allowed (7 a game). A fail counts as 8. Lower is better."
 

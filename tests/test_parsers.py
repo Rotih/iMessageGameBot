@@ -46,7 +46,7 @@ def test_puzzle_days():
     # Wordle 2,004 was the "Archive December 14, 2026" share
     assert BY_ID["wordle"].day_for(2004) == date(2026, 12, 14)
     assert BY_ID["wordle"].puzzle_for(date(2026, 12, 15)) == 2005
-    assert BY_ID["geodle"].day_for(1680) == date(2026, 12, 15)
+    assert BY_ID["geodle"].day_for(1681) == date(2026, 12, 15)
     assert BY_ID["plain"].day_for(58) == date(2026, 12, 14)
     assert BY_ID["krillion"].day_for(152) == date(2026, 12, 14)
     assert BY_ID["maptap"].day_for(20261214) == date(2026, 12, 14)
