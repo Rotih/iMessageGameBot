@@ -143,6 +143,78 @@ def test_empty_leaderboard(bot):
     assert "No scores yet." in say(bot, ALEX, "/leaderboard")
 
 
+@pytest.mark.parametrize("shortcut,label,total", [
+    ("daily", "Today · Tue Dec 15", "5/6"),
+    ("weekly", "This week · Dec 14–20", "9/12 (2)"),
+    ("yesterday", "Yesterday · Mon Dec 14", "4/6"),
+    ("lastweek", "Last week · Dec 7–13", "3/6 (1)"),
+    ("monthly", "Last 30 days · Nov 16–Dec 15", "14/24 (4)"),
+    ("alltime", "All time", "15/30 (5)"),
+])
+def test_leaderboard_shortcuts(bot, shortcut, label, total):
+    empty = say(bot, ALEX, f"/{shortcut}")
+    assert empty == f"🏆 {label}\nNo scores yet."
+    say(bot, ALEX, "/register Alex")
+    for offset, guesses in [(-30, 1), (-29, 2), (-2, 3), (-1, 4), (0, 5)]:
+        bot.clock["now"] = NOW + timedelta(days=offset)
+        say(bot, ALEX, wordle(2005 + offset, guesses))
+        say(bot, ALEX, f"Plain #{59 + offset} ✈️ 4,000 m\n🎯")
+    out = say(bot, ALEX, f"/{shortcut}")
+    assert out.startswith(f"🏆 {label}\n")
+    assert out.count("🏆") == 1
+    assert f"Alex {total}" in out
+    assert "Wordle" in out and "Plain" in out
+    filtered = say(bot, ALEX, f"  /{shortcut.upper()}   WoRdLe  ")
+    assert filtered.startswith(f"🏆 {label}\n")
+    assert f"Alex {total}" in filtered
+    assert "Wordle" in filtered and "Plain" not in filtered
+
+
+@pytest.mark.parametrize("shortcut", ["daily", "weekly", "yesterday", "lastweek", "monthly", "alltime"])
+def test_leaderboard_shortcut_invalid_args(bot, shortcut):
+    for args in ("banana", "7d", "wordle 7d"):
+        assert say(bot, ALEX, f"/{shortcut} {args}") == (
+            f"Usage: /{shortcut} [game]. See /games for supported games."
+        )
+
+
+def test_leaderboard_shortcuts_reset_at_new_york_midnight(bot):
+    # It is already Monday in UTC, but still Sunday in New York.
+    bot.clock["now"] = datetime(2026, 12, 21, 4, 59, tzinfo=ZoneInfo("UTC"))
+    say(bot, ALEX, wordle(2010, 3))
+    daily = say(bot, ALEX, "/daily")
+    weekly = say(bot, ALEX, "/weekly")
+    assert "Today · Sun Dec 20" in daily and "0101 3/6" in daily
+    assert "This week · Dec 14–20" in weekly and "0101 3/6 (1)" in weekly
+
+    bot.clock["now"] += timedelta(minutes=1)
+    assert say(bot, ALEX, "/daily") == "🏆 Today · Mon Dec 21\nNo scores yet."
+    assert say(bot, ALEX, "/weekly") == "🏆 This week · Dec 21–27\nNo scores yet."
+    assert "0101 3/6" in say(bot, ALEX, "/yesterday")
+    assert "0101 3/6 (1)" in say(bot, ALEX, "/lastweek")
+    say(bot, ALEX, wordle(2011, 2))
+    assert "0101 2/6" in say(bot, ALEX, "/daily")
+    assert "0101 2/6 (1)" in say(bot, ALEX, "/weekly")
+
+
+def test_leaderboard_shortcut_game_alias_and_group_isolation(bot):
+    say(bot, ALEX, "Plain #59 ✈️ 4,000 m\n🎯")
+    assert say(bot, ALEX, "/daily jetish") == say(bot, ALEX, "/leaderboard plain today")
+    assert "No scores yet." in say(bot, ALEX, "/daily", group="g-test")
+    combined = say(bot, ALEX, "/leaderboard")
+    assert say(bot, ALEX, "/lb") == say(bot, ALEX, "/board") == combined
+
+
+def test_help_lists_leaderboard_shortcuts(bot):
+    help_text = say(bot, ALEX, "/help")
+    for shortcut in ("daily", "weekly", "yesterday", "lastweek", "monthly", "alltime"):
+        assert f"/{shortcut}" in help_text
+    assert "today + this week" in help_text
+    assert "last 30 days" in help_text
+    assert "/daily wordle" in help_text
+    assert "New York" in help_text
+
+
 @pytest.mark.parametrize(
     "args,who,name",
     [
