@@ -163,12 +163,3 @@ def test_send_timeout_does_not_send_a_second_message():
         with pytest.raises(APITimeoutError):
             sb.send_group("group-test", render_leaderboard([section()]))
     assert len(requests) == 1
-
-
-def test_reference_preview_escapes_names_and_uses_exact_styles():
-    from gcbot.preview import styled_html
-
-    reply = render_leaderboard([section(rows=[Row("1", "Alex🔥 <&>", 2, 6, 1, "1", "2/6")])])
-    preview = styled_html(reply)
-    assert "<strong>Today</strong> · <em>Tue Dec 15</em>" in preview
-    assert "<strong>1. Alex🔥 &lt;&amp;&gt; — </strong><strong>2/6</strong>" in preview

@@ -54,13 +54,6 @@ Leaderboards are ordinary text messages with lightweight `╭─`, `│`, and `�
 
 Add `--text` to omit formatting metadata: `/daily --text`, `/weekly wordle --text`, or `/lb wordle 7d --text`. The message content is identical. Other commands keep their existing text replies. The existing limits of 10 players per game (25 when filtering to one game) still apply.
 
-Generate a local HTML reference preview from the exact message and formatting ranges, using fictional players and no network calls:
-
-```bash
-.venv/bin/python -m gcbot.preview --output /tmp/gcbot-rich-text-preview
-open /tmp/gcbot-rich-text-preview/index.html  # or open the file in any browser
-```
-
 ## Configuration: `.env`
 
 Copy `.env.example` to `.env` and fill it in. The real `.env` is git-ignored.
