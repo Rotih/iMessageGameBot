@@ -8,6 +8,7 @@ from sendblue_api import SendblueAPI
 
 from .bot import Inbound
 from .config import Config
+from .render import LeaderboardReply
 
 log = logging.getLogger(__name__)
 
@@ -58,7 +59,11 @@ class Sendblue:
             limit=limit,
         ).data or []
 
-    def send_group(self, group_id: str, content: str) -> None:
+    def send_group(self, group_id: str, content: str | LeaderboardReply) -> None:
+        # extra_body forwards the documented field even on older supported SDKs.
+        # Styling is additive: every name and score is always ordinary message text.
+        options = ({"extra_body": {"text_formatting": content.text_formatting}}
+                   if isinstance(content, LeaderboardReply) else {})
         self.client.groups.send_message(
-            content=content, from_number=self.from_number, group_id=group_id
+            content=str(content), from_number=self.from_number, group_id=group_id, **options
         )

@@ -31,7 +31,7 @@ def say(bot, sender, text, group="g-main", ago=timedelta(seconds=5)):
     msg = Inbound(f"h{next(_ids)}", group, sender, text, bot.now() - ago)
     reply = bot.handle(msg)
     bot.flush()
-    return reply
+    return str(reply) if reply is not None else None
 
 
 def wordle(n, guesses):
@@ -107,19 +107,19 @@ def test_leaderboard_today_and_week(bot):
     say(bot, PRIYA, "Plain #59 ✈️ 5,500 m\n🎯")
 
     out = say(bot, SAM, "/leaderboard")
-    today, week = out.split("\n\n🏆 ")
-    assert today.startswith("🏆 Today · Tue Dec 15")
-    assert "🥇 Alex 2/6\n🥈 Priya 4/6\n🥉 ••• 0103 X/6" in today
-    assert "🥇 Priya 5,500 m\n🥈 Alex 4,000 m" in today
+    today, week = out.split("\n\n\n")
+    assert today.startswith("DAILY WINS\nToday · Tue Dec 15")
+    assert "1. Alex — 2/6\n│ 2. Priya — 4/6\n│ 3. ••• 0103 — X/6" in today
+    assert "1. Priya — 5,500 m\n│ 2. Alex — 4,000 m" in today
     assert week.startswith("This week · Dec 14–20")
     # Alex and Priya tie at 7/12 over 2 games: both are 1st (Alex posted first, so listed first),
     # and the next place is 3rd
-    assert "🥇 Alex 7/12 (2)\n🥇 Priya 7/12 (2)\n🥉 ••• 0103 7/6 (1)" in week
+    assert "1. Alex — 7/12 · 2 played\n│ 1. Priya — 7/12 · 2 played\n│ 3. ••• 0103 — 7/6 · 1 played" in week
 
 
-def test_ties_share_a_place_and_places_past_3_are_keycaps():
+def test_ties_share_a_place():
     from gcbot.games import BY_ID
-    from gcbot.render import _place, ranks
+    from gcbot.render import ranks
     from gcbot.scoring import Row
 
     wordle = BY_ID["wordle"]
@@ -130,15 +130,13 @@ def test_ties_share_a_place_and_places_past_3_are_keycaps():
     assert ranks(wordle, rows) == [1, 1, 3, 3, 5, 6]
     # Same ratio but more games still ranks higher, so it isn't a tie
     assert ranks(wordle, [Row("a", "a", 8, 12, 2, "t1"), Row("b", "b", 4, 6, 1, "t0")]) == [1, 2]
-    assert [_place(n) for n in (1, 2, 3, 4, 9, 10, 11, 23)] == [
-        "🥇", "🥈", "🥉", "4️⃣", "9️⃣", "🔟", "1️⃣1️⃣", "2️⃣3️⃣"]
 
 
 def test_leaderboard_yesterday_and_single_game(bot):
     say(bot, ALEX, wordle(2004, 5))
     say(bot, ALEX, wordle(2005, 2))
     y = say(bot, ALEX, "/leaderboard 24")
-    assert y.startswith("🏆 Yesterday · Mon Dec 14") and "••• 0101 5/6" in y
+    assert y.startswith("DAILY WINS\nYesterday · Mon Dec 14") and "••• 0101 — 5/6" in y
     assert "Yesterday" in say(bot, ALEX, "/lb 24h")
     only = say(bot, ALEX, "/leaderboard wordle 7d")
     assert "Wordle" in only and "Plain" not in only
@@ -151,28 +149,29 @@ def test_empty_leaderboard(bot):
 
 @pytest.mark.parametrize("shortcut,label,total", [
     ("daily", "Today · Tue Dec 15", "5/6"),
-    ("weekly", "This week · Dec 14–20", "9/12 (2)"),
+    ("weekly", "This week · Dec 14–20", "9/12 · 2 played"),
     ("yesterday", "Yesterday · Mon Dec 14", "4/6"),
-    ("lastweek", "Last week · Dec 7–13", "3/6 (1)"),
-    ("monthly", "Last 30 days · Nov 16–Dec 15", "14/24 (4)"),
-    ("alltime", "All time", "15/30 (5)"),
+    ("lastweek", "Last week · Dec 7–13", "3/6 · 1 played"),
+    ("monthly", "Last 30 days · Nov 16–Dec 15", "14/24 · 4 played"),
+    ("alltime", "All time", "15/30 · 5 played"),
 ])
 def test_leaderboard_shortcuts(bot, shortcut, label, total):
+    label = "DAILY WINS\n" + label
     empty = say(bot, ALEX, f"/{shortcut}")
-    assert empty == f"🏆 {label}\nNo scores yet."
+    assert empty == f"{label}\n\nNo scores yet."
     say(bot, ALEX, "/register Alex")
     for offset, guesses in [(-30, 1), (-29, 2), (-2, 3), (-1, 4), (0, 5)]:
         bot.clock["now"] = NOW + timedelta(days=offset)
         say(bot, ALEX, wordle(2005 + offset, guesses))
         say(bot, ALEX, f"Plain #{59 + offset} ✈️ 4,000 m\n🎯")
     out = say(bot, ALEX, f"/{shortcut}")
-    assert out.startswith(f"🏆 {label}\n")
-    assert out.count("🏆") == 1
-    assert f"Alex {total}" in out
+    assert out.startswith(f"{label}\n")
+    assert out.count(label) == 1
+    assert f"Alex — {total}" in out
     assert "Wordle" in out and "Plain" in out
     filtered = say(bot, ALEX, f"  /{shortcut.upper()}   WoRdLe  ")
-    assert filtered.startswith(f"🏆 {label}\n")
-    assert f"Alex {total}" in filtered
+    assert filtered.startswith(f"{label}\n")
+    assert f"Alex — {total}" in filtered
     assert "Wordle" in filtered and "Plain" not in filtered
 
 
@@ -190,17 +189,17 @@ def test_leaderboard_shortcuts_reset_at_new_york_midnight(bot):
     say(bot, ALEX, wordle(2010, 3))
     daily = say(bot, ALEX, "/daily")
     weekly = say(bot, ALEX, "/weekly")
-    assert "Today · Sun Dec 20" in daily and "0101 3/6" in daily
-    assert "This week · Dec 14–20" in weekly and "0101 3/6 (1)" in weekly
+    assert "Today · Sun Dec 20" in daily and "0101 — 3/6" in daily
+    assert "This week · Dec 14–20" in weekly and "0101 — 3/6 · 1 played" in weekly
 
     bot.clock["now"] += timedelta(minutes=1)
-    assert say(bot, ALEX, "/daily") == "🏆 Today · Mon Dec 21\nNo scores yet."
-    assert say(bot, ALEX, "/weekly") == "🏆 This week · Dec 21–27\nNo scores yet."
-    assert "0101 3/6" in say(bot, ALEX, "/yesterday")
-    assert "0101 3/6 (1)" in say(bot, ALEX, "/lastweek")
+    assert say(bot, ALEX, "/daily") == "DAILY WINS\nToday · Mon Dec 21\n\nNo scores yet."
+    assert say(bot, ALEX, "/weekly") == "DAILY WINS\nThis week · Dec 21–27\n\nNo scores yet."
+    assert "0101 — 3/6" in say(bot, ALEX, "/yesterday")
+    assert "0101 — 3/6 · 1 played" in say(bot, ALEX, "/lastweek")
     say(bot, ALEX, wordle(2011, 2))
-    assert "0101 2/6" in say(bot, ALEX, "/daily")
-    assert "0101 2/6 (1)" in say(bot, ALEX, "/weekly")
+    assert "0101 — 2/6" in say(bot, ALEX, "/daily")
+    assert "0101 — 2/6 · 1 played" in say(bot, ALEX, "/weekly")
 
 
 def test_leaderboard_shortcut_game_alias_and_group_isolation(bot):
@@ -281,12 +280,12 @@ EMAIL_USER = "2someone@example.com"
 def test_register_email_user_by_label(bot):
     # An iMessage-email user posts a score; the board shows them as "2someone".
     say(bot, EMAIL_USER, wordle(2005, 3))
-    assert "2someone 3/6" in say(bot, ALEX, "/leaderboard")
+    assert "2someone — 3/6" in say(bot, ALEX, "/leaderboard")
     reply = say(bot, ALEX, "/register 2someone Varenya")
     assert reply == f"✅ {EMAIL_USER} is now Varenya"
     users = bot.chats["g-main"].store.data["users"]
     assert users[EMAIL_USER]["name"] == "Varenya" and ALEX not in users
-    assert "Varenya 3/6" in say(bot, ALEX, "/leaderboard")
+    assert "Varenya — 3/6" in say(bot, ALEX, "/leaderboard")
 
 
 @pytest.mark.parametrize("args", ["Varenya 2someone@example.com", "2Someone@Example.com Varenya"])

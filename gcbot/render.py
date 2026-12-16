@@ -1,22 +1,55 @@
-"""Turn leaderboards into short iMessage text."""
+"""Searchable leaderboard text with native iMessage formatting ranges."""
 from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal, TypedDict
 
 from .games import Game
 from .scoring import Row, Window
 
-MEDALS = ["🥇", "🥈", "🥉"]
+
+class TextFormatting(TypedDict):
+    start: int
+    length: int
+    styles: list[Literal["bold", "italic"]]
 
 
-KEYCAPS = {str(d): f"{d}\ufe0f\u20e3" for d in range(10)}
+@dataclass
+class LeaderboardSection:
+    window: Window
+    blocks: list[tuple[Game, list[Row]]]
+    limit: int = 10
 
 
-def _place(rank: int) -> str:
-    """1-based rank as an emoji: medals for the podium, keycaps (4️⃣, 🔟, 1️⃣1️⃣) after."""
-    if rank <= len(MEDALS):
-        return MEDALS[rank - 1]
-    if rank == 10:
-        return "🔟"
-    return "".join(KEYCAPS[c] for c in str(rank))
+@dataclass
+class LeaderboardReply:
+    content: str
+    text_formatting: list[TextFormatting]
+
+    def __str__(self) -> str:
+        return self.content
+
+
+def utf16_length(text: str) -> int:
+    """Sendblue indexes the exact message in UTF-16 code units, not Python characters."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+class _Text:
+    def __init__(self):
+        self.parts: list[str] = []
+        self.formatting: list[TextFormatting] = []
+        self.length = 0
+
+    def add(self, text: str, style: Literal["bold", "italic"] | None = None) -> None:
+        length = utf16_length(text)
+        if style and length:
+            self.formatting.append({"start": self.length, "length": length, "styles": [style]})
+        self.parts.append(text)
+        self.length += length
+
+    def reply(self) -> LeaderboardReply:
+        return LeaderboardReply("".join(self.parts), self.formatting)
 
 
 def ranks(game: Game, rows: list[Row]) -> list[int]:
@@ -28,21 +61,50 @@ def ranks(game: Game, rows: list[Row]) -> list[int]:
     return out
 
 
-def render_block(game: Game, rows: list[Row], window: Window, limit: int = 10) -> str:
-    lines = [f"{game.emoji} {game.name}"]
-    places = ranks(game, rows)
-    for i, r in enumerate(rows[:limit]):
-        one = window.single_day and r.games == 1 and r.display
-        total = r.display if one else game.fmt_total(r.value, r.allowed)
-        count = "" if window.single_day else f" ({r.games})"
-        lines.append(f"{_place(places[i])} {r.name} {total}{count}")
-    if len(rows) > limit:
-        lines.append(f"…and {len(rows) - limit} more")
-    return "\n".join(lines)
+def _count(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
 
 
-def render_window(window: Window, blocks: list[tuple[Game, list[Row]]], limit: int = 10) -> str:
-    head = f"🏆 {window.label}"
-    if not blocks:
-        return f"{head}\nNo scores yet."
-    return head + "\n" + "\n\n".join(render_block(g, rows, window, limit) for g, rows in blocks)
+def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
+    text = _Text()
+    text.add("DAILY WINS", "bold")
+    text.add("\n")
+    for section_index, section in enumerate(sections):
+        if section_index:
+            text.add("\n\n\n")
+        title, _, dates = section.window.label.partition(" · ")
+        text.add(title, "bold")
+        if dates:
+            text.add(" · ")
+            text.add(dates, "italic")
+        if not section.blocks:
+            text.add("\n\nNo scores yet.")
+        else:
+            players = {row.who for _, rows in section.blocks for row in rows}
+            scores = sum(row.games for _, rows in section.blocks for row in rows)
+            text.add("\n")
+            text.add(" · ".join((_count(len(players), "player"),
+                                 _count(len(section.blocks), "game"), _count(scores, "score"))), "italic")
+        for game, rows in section.blocks:
+            text.add("\n\n╭─ ")
+            text.add(game.name, "bold")
+            places = ranks(game, rows)
+            leaders = places.count(1)
+            if leaders > 1:
+                text.add("\n│ ")
+                text.add(f"{leaders} tied for first", "italic")
+            for index, row in enumerate(rows[:section.limit]):
+                one = section.window.single_day and row.games == 1 and row.display
+                total = row.display if one else game.fmt_total(row.value, row.allowed)
+                text.add("\n│ ")
+                text.add(f"{places[index]}. {row.name} — ", "bold" if places[index] == 1 else None)
+                text.add(total, "bold" if places[index] == 1 else None)
+                if not section.window.single_day:
+                    text.add(f" · {row.games} played", "italic")
+            if len(rows) > section.limit:
+                text.add("\n│ ")
+                text.add(f"+ {len(rows) - section.limit} more", "italic")
+            direction = "Lower" if game.kind in ("ratio", "sum_low") else "Higher"
+            text.add("\n╰─ ")
+            text.add(f"{direction} is better · {_count(len(rows), 'player')}", "italic")
+    return text.reply()

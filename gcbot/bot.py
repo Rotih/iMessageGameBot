@@ -4,11 +4,11 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Optional
 from zoneinfo import ZoneInfo
 
 from .commands import Commands
 from .games import BY_ID, parse_share
+from .render import LeaderboardReply
 from .store import Store
 
 log = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ class Bot:
         chat = self.chats.get(msg.group_id)
         return chat is not None and chat.store.seen(msg.handle)
 
-    def handle(self, msg: Inbound) -> Optional[str]:
+    def handle(self, msg: Inbound) -> str | LeaderboardReply | None:
         """Process one message. Returns reply text for the group, or None."""
         chat = self.chats.get(msg.group_id)
         if chat is None or msg.is_reaction or not msg.handle or chat.store.seen(msg.handle):
