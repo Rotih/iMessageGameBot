@@ -76,7 +76,7 @@ def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
         if not section.blocks:
             text.add("\n\nNo scores yet.")
         for game, rows in section.blocks:
-            text.add("\n\n╭─ ")
+            text.add(f"\n\n╭─ {game.emoji} ")
             text.add(game.name, "bold")
             places = ranks(game, rows)
             leaders = places.count(1)

@@ -38,7 +38,7 @@ def styled_segments(reply):
 
 def test_readable_searchable_content_and_native_hierarchy():
     reply = render_leaderboard([section()])
-    assert str(reply) == "DAILY WINS\nToday · Tue Dec 15\n\n╭─ Wordle\n1. Alex — 2/6\n2. Priya — 3/6\n╰─"
+    assert str(reply) == "DAILY WINS\nToday · Tue Dec 15\n\n╭─ 🟩 Wordle\n1. Alex — 2/6\n2. Priya — 3/6\n╰─"
     assert styled_segments(reply) == [
         ("DAILY WINS", ["bold"]), ("Today", ["bold"]), ("Tue Dec 15", ["italic"]),
         ("Wordle", ["bold"]),
@@ -53,7 +53,7 @@ def test_truncated_boards_omit_player_counts():
     plain = [Row("a", "Alex", 10000, 0, 4, "1"), Row("d", "Priya", 8000, 0, 2, "2")]
     reply = render_leaderboard([LeaderboardSection(parse_window("week", TODAY),
                                [(BY_ID["wordle"], wordle), (BY_ID["plain"], plain)], limit=1)])
-    assert reply.content.startswith("DAILY WINS\nThis week · Dec 14–20\n\n╭─ Wordle")
+    assert reply.content.startswith("DAILY WINS\nThis week · Dec 14–20\n\n╭─ 🟩 Wordle")
     assert "players" not in reply.content
     assert reply.content.count("\n╰─") == 2
     assert "+ 2 more" in reply.content and "+ 1 more" in reply.content
@@ -62,13 +62,13 @@ def test_truncated_boards_omit_player_counts():
 
 def test_single_player_and_joint_leaders_include_hidden_rows():
     solo = render_leaderboard([section(rows=[Row("1", "Alex", 2, 6, 1, "1", "2/6")])])
-    assert solo.content.startswith("DAILY WINS\nToday · Tue Dec 15\n\n╭─ Wordle")
+    assert solo.content.startswith("DAILY WINS\nToday · Tue Dec 15\n\n╭─ 🟩 Wordle")
     assert solo.content.endswith("1. Alex — 2/6\n╰─")
     assert "player" not in solo.content
     assert "tied" not in solo.content
     rows = [Row(str(i), name, 2, 6, 1, str(i), "2/6") for i, name in enumerate(["Alex", "Priya", "Sam"])]
     tied = render_leaderboard([section(rows=rows, limit=1)])
-    assert "╭─ Wordle\n3 tied for first" in tied.content
+    assert "╭─ 🟩 Wordle\n3 tied for first" in tied.content
     assert ("1. Alex — ", ["bold"]) in styled_segments(tied)
 
 
@@ -93,7 +93,7 @@ def test_ties_failed_guesses_limits_and_multi_period_layout():
             for i, (score, display) in enumerate([(2, "2/6"), (2, "2/6"), (7, "X/6"), (7, "X/6")])]
     reply = render_leaderboard([section(rows=rows, limit=3), section("week", rows, 3)])
     assert "1. Player 0 — 2/6\n1. Player 1 — 2/6\n3. Player 2 — X/6\n+ 1 more" in reply.content
-    assert "\n\n\nThis week · Dec 14–20\n\n╭─ Wordle" in reply.content
+    assert "\n\n\nThis week · Dec 14–20\n\n╭─ 🟩 Wordle" in reply.content
     assert "3. Player 2 — 7/6 · 1 played" in reply.content
     assert "Player 3" not in reply.content
     assert reply.content.count("DAILY WINS") == 1
