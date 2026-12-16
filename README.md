@@ -46,14 +46,6 @@ The bot watches the group chat through [Sendblue](https://docs.sendblue.com/api/
 
 Each leaderboard shortcut accepts an optional game, e.g. `/daily wordle`, `/weekly maptap`, or `/monthly plain`. Without a game, it shows all games with scores in that period. Days and weeks follow New York time; `/monthly` is a rolling 30-day window, not a calendar month.
 
-### Searchable rich-text leaderboards
-
-Leaderboards are ordinary text messages with lightweight `╭─`, `│`, and `╰─` panels, numbered ranks, and optional native bold/italic styling. The panels stay open on the right, so they do not depend on fixed-width fonts or aligned columns. Each period starts with a compact count of unique players, games, and submitted scores. Each game panel calls out ties for first and ends with its scoring direction and participation count. Period/game headings and first-place rows are bold; dates, participation details, and puzzle counts are italic. Summaries include players below the display limit, and ties receive equal emphasis. Names and scores stay searchable, selectable, copyable, and available to screen readers. No image attachments or media uploads are used.
-
-[Sendblue's native text formatting](https://docs.sendblue.com/api/resources/groups/methods/send_message/) requires an updated V2 Mac worker/native helper on macOS 15+ and compatible Apple Messages clients. Older workers, AppleScript paths, and other transports receive the same readable text without styles. Formatting ranges use UTF-16 offsets, so names containing emoji or non-Latin characters are preserved correctly.
-
-Add `--text` to omit formatting metadata: `/daily --text`, `/weekly wordle --text`, or `/lb wordle 7d --text`. The message content is identical. Other commands keep their existing text replies. The existing limits of 10 players per game (25 when filtering to one game) still apply.
-
 ## Configuration: `.env`
 
 Copy `.env.example` to `.env` and fill it in. The real `.env` is git-ignored.
