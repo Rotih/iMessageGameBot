@@ -38,32 +38,33 @@ def styled_segments(reply):
 
 def test_readable_searchable_content_and_native_hierarchy():
     reply = render_leaderboard([section()])
-    assert str(reply) == "DAILY WINS\nToday · Tue Dec 15\n\n╭─ Wordle\n1. Alex — 2/6\n2. Priya — 3/6\n╰─ 2 players"
+    assert str(reply) == "DAILY WINS\nToday · Tue Dec 15\n\n╭─ Wordle\n1. Alex — 2/6\n2. Priya — 3/6\n╰─"
     assert styled_segments(reply) == [
         ("DAILY WINS", ["bold"]), ("Today", ["bold"]), ("Tue Dec 15", ["italic"]),
         ("Wordle", ["bold"]),
         ("1. Alex — ", ["bold"]), ("2/6", ["bold"]),
-        ("2 players", ["italic"]),
     ]
     assert "**" not in reply.content and "🏆" not in reply.content
 
 
-def test_footer_player_counts_include_hidden_rows_without_header_summary():
+def test_truncated_boards_omit_player_counts():
     wordle = [Row("a", "Alex", 4, 12, 2, "1"), Row("b", "Sam", 3, 6, 1, "2"),
               Row("c", "Sam", 12, 18, 3, "3")]
     plain = [Row("a", "Alex", 10000, 0, 4, "1"), Row("d", "Priya", 8000, 0, 2, "2")]
     reply = render_leaderboard([LeaderboardSection(parse_window("week", TODAY),
                                [(BY_ID["wordle"], wordle), (BY_ID["plain"], plain)], limit=1)])
     assert reply.content.startswith("DAILY WINS\nThis week · Dec 14–20\n\n╭─ Wordle")
-    assert "╰─ 3 players" in reply.content and "╰─ 2 players" in reply.content
+    assert "players" not in reply.content
+    assert reply.content.count("\n╰─") == 2
     assert "+ 2 more" in reply.content and "+ 1 more" in reply.content
-    assert "Sam" not in reply.content  # hidden rows still contribute to each game footer
+    assert "Sam" not in reply.content
 
 
-def test_single_player_grammar_and_joint_leaders_include_hidden_rows():
+def test_single_player_and_joint_leaders_include_hidden_rows():
     solo = render_leaderboard([section(rows=[Row("1", "Alex", 2, 6, 1, "1", "2/6")])])
     assert solo.content.startswith("DAILY WINS\nToday · Tue Dec 15\n\n╭─ Wordle")
-    assert "╰─ 1 player" in solo.content
+    assert solo.content.endswith("1. Alex — 2/6\n╰─")
+    assert "player" not in solo.content
     assert "tied" not in solo.content
     rows = [Row(str(i), name, 2, 6, 1, str(i), "2/6") for i, name in enumerate(["Alex", "Priya", "Sam"])]
     tied = render_leaderboard([section(rows=rows, limit=1)])

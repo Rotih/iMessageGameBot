@@ -61,10 +61,6 @@ def ranks(game: Game, rows: list[Row]) -> list[int]:
     return out
 
 
-def _count(count: int, noun: str) -> str:
-    return f"{count} {noun}{'' if count == 1 else 's'}"
-
-
 def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
     text = _Text()
     text.add("DAILY WINS", "bold")
@@ -98,6 +94,5 @@ def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
             if len(rows) > section.limit:
                 text.add("\n")
                 text.add(f"+ {len(rows) - section.limit} more", "italic")
-            text.add("\n╰─ ")
-            text.add(_count(len(rows), "player"), "italic")
+            text.add("\n╰─")
     return text.reply()
