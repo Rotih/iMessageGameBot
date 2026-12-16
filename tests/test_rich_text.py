@@ -93,10 +93,14 @@ def test_ties_failed_guesses_limits_and_multi_period_layout():
             for i, (score, display) in enumerate([(2, "2/6"), (2, "2/6"), (7, "X/6"), (7, "X/6")])]
     reply = render_leaderboard([section(rows=rows, limit=3), section("week", rows, 3)])
     assert "1. Player 0 — 2/6\n1. Player 1 — 2/6\n3. Player 2 — X/6\n+ 1 more" in reply.content
-    assert "\n\n\nThis week · Dec 14–20\n\n╭─ 🟩 Wordle" in reply.content
+    assert reply.content.startswith("━━ TODAY ━━\nTue Dec 15\n\n🟩 Wordle")
+    assert "\n\n\n━━ THIS WEEK ━━\nDec 14–20\n\n🟩 Wordle" in reply.content
     assert "3. Player 2 — 7/6 · 1 played" in reply.content
     assert "Player 3" not in reply.content
-    assert reply.content.count("DAILY WINS") == 1
+    assert not any(extra in reply.content for extra in ("DAILY WINS", "╭", "╰", "tied for first"))
+    assert ("━━ TODAY ━━", ["bold"]) in styled_segments(reply)
+    assert ("━━ THIS WEEK ━━", ["bold"]) in styled_segments(reply)
+    assert ("1. Player 0 — ", ["bold"]) not in styled_segments(reply)
     assert styled_segments(reply).count(("2/6", ["bold"])) == 4
     assert ("X/6", ["bold"]) not in styled_segments(reply)
 
