@@ -79,12 +79,6 @@ def render_leaderboard(sections: list[LeaderboardSection]) -> LeaderboardReply:
             text.add(dates, "italic")
         if not section.blocks:
             text.add("\n\nNo scores yet.")
-        else:
-            players = {row.who for _, rows in section.blocks for row in rows}
-            scores = sum(row.games for _, rows in section.blocks for row in rows)
-            text.add("\n")
-            text.add(" · ".join((_count(len(players), "player"),
-                                 _count(len(section.blocks), "game"), _count(scores, "score"))), "italic")
         for game, rows in section.blocks:
             text.add("\n\n╭─ ")
             text.add(game.name, "bold")
